@@ -28,6 +28,19 @@ Route::middleware('rol:'.implode(',', [
         ->name('acciones.registrar');
 });
 
+Route::middleware('rol:'.implode(',', [
+    RolSistemaEnum::Estudiante->value,
+    RolSistemaEnum::Maestro->value,
+]))->group(function (): void {
+    Route::get('/mis-propuestas/{accionSustentabilidad}/editar', [AccionSustentabilidadController::class, 'editar'])
+        ->whereNumber('accionSustentabilidad')
+        ->name('acciones.editar');
+
+    Route::put('/mis-propuestas/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'actualizar'])
+        ->whereNumber('accionSustentabilidad')
+        ->name('acciones.actualizar');
+});
+
 Route::middleware('rol:'.RolSistemaEnum::CoordinadoraSustentabilidad->value)->group(function (): void {
     Route::get('/evaluacion/propuestas', [EvaluacionPropuestaController::class, 'index'])
         ->name('evaluacion.propuestas.index');

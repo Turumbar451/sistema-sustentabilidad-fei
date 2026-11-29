@@ -12,6 +12,11 @@
                 </div>
                 <h1 class="text-2xl font-bold leading-tight sm:text-3xl">{{ $accion->nombre }}</h1>
                 <p class="text-sm text-white/90">{{ $accion->ejeTrabajo?->nombre ?? 'Sin eje asignado' }}</p>
+                @if ($accion->puedeSerEditadaPor(auth('web')->user()))
+                    <a href="{{ route('acciones.editar', $accion) }}" class="inline-flex self-start rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-uv-blue shadow-sm hover:bg-uv-blue-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        {{ $accion->estadoAccion->nombre === \App\Enums\EstadoAccionEnum::CorreccionesSolicitadas ? 'Corregir y reenviar' : 'Editar propuesta' }}
+                    </a>
+                @endif
             </div>
 
             <div class="grid gap-8 p-6 sm:p-8 lg:grid-cols-3">

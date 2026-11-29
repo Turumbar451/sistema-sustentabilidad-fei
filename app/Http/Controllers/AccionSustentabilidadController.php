@@ -8,6 +8,7 @@ use App\Actions\AccionSustentabilidad\RegistrarPropuesta;
 use App\Enums\EstadoAccionEnum;
 use App\Enums\FormaTrabajoEnum;
 use App\Enums\RolSistemaEnum;
+use App\Http\Requests\AccionSustentabilidad\ActualizarPropuestaRequest;
 use App\Http\Requests\AccionSustentabilidad\ConsultarAccionesRequest;
 use App\Http\Requests\AccionSustentabilidad\RegistrarAccionRequest;
 use App\Models\AccionSustentabilidad;
@@ -69,6 +70,30 @@ class AccionSustentabilidadController
         $accionSustentabilidad->cargarRelacionesDetallePropia();
 
         return view('accion-sustentabilidad.detalle-propia', ['accion' => $accionSustentabilidad]);
+    }
+
+    public function editar(Request $request, AccionSustentabilidad $accionSustentabilidad): View
+    {
+        $accionSustentabilidad->autorizarEdicion($request->user());
+        $accionSustentabilidad->cargarRelacionesDetallePropia();
+
+        return view('accion-sustentabilidad.editar', [
+            'accion' => $accionSustentabilidad,
+            'ejesTrabajo' => EjeTrabajo::obtenerTodos(),
+            'ultimaEvaluacion' => $accionSustentabilidad->ultimaEvaluacion(),
+        ]);
+    }
+
+    public function actualizar(ActualizarPropuestaRequest $request, AccionSustentabilidad $accionSustentabilidad): RedirectResponse
+    {
+        $accionSustentabilidad->actualizarPropuesta(
+            $request->safe()->except('evidencias'),
+            $request->file('evidencias', []),
+            $request->user(),
+        );
+
+        return to_route('acciones.mis-propuestas.detalle', $accionSustentabilidad)
+            ->with('status', "La propuesta {$accionSustentabilidad->folio} se guardó y quedó pendiente de revisión.");
     }
 
     public function registrar(RegistrarAccionRequest $request, RegistrarPropuesta $registrarPropuesta): RedirectResponse

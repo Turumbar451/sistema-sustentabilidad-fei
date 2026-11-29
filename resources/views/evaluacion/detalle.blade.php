@@ -49,7 +49,7 @@
                             </div>
                             <div>
                                 <dt class="text-xs font-semibold text-muted">Correo institucional</dt>
-                                <dd class="mt-1 break-words">{{ $accion->solicitante?->correoInstitucional ?? 'No disponible' }}</dd>
+                                <dd class="mt-1 wrap-break-word">{{ $accion->solicitante?->correoInstitucional ?? 'No disponible' }}</dd>
                             </div>
                             <div>
                                 <dt class="text-xs font-semibold text-muted">Teléfono de contacto</dt>

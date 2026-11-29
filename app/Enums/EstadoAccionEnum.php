@@ -38,6 +38,12 @@ enum EstadoAccionEnum: string
             || $this === self::CorreccionesSolicitadas;
     }
 
+    public function esEditable(): bool
+    {
+        return $this === self::PendienteDeRevision
+            || $this === self::CorreccionesSolicitadas;
+    }
+
     /** @return list<string> */
     public static function valoresVisiblesEnCatalogo(): array
     {

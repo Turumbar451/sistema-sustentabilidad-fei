@@ -11,6 +11,7 @@ use App\Enums\RolSistemaEnum;
 use App\Support\AccionSustentabilidad\TransicionEstadoAccion;
 use Database\Factories\AccionSustentabilidadFactory;
 use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,8 +19,13 @@ use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class AccionSustentabilidad extends Model
 {
@@ -237,6 +243,114 @@ class AccionSustentabilidad extends Model
         ]);
 
         return $this;
+    }
+
+    public function puedeSerEditadaPor(?UsuarioInstitucional $solicitante): bool
+    {
+        if ($solicitante === null
+            || $this->idUsuarioSolicitante !== $solicitante->getKey()
+            || ! $solicitante->tieneAlgunRol([RolSistemaEnum::Estudiante, RolSistemaEnum::Maestro])) {
+            return false;
+        }
+
+        $this->loadMissing('estadoAccion:idEstadoAccion,nombre');
+
+        return $this->estadoAccion?->nombre?->esEditable() ?? false;
+    }
+
+    public function autorizarEdicion(?UsuarioInstitucional $solicitante): void
+    {
+        if (! $this->puedeSerEditadaPor($solicitante)) {
+            throw new AuthorizationException('No puedes editar esta propuesta en su estado actual.');
+        }
+    }
+
+    public function ultimaEvaluacion(): ?HistorialEstadoAccion
+    {
+        $this->loadMissing('historialEstados.estadoAccion:idEstadoAccion,nombre');
+
+        return $this->historialEstados->last(
+            static fn (HistorialEstadoAccion $historial): bool => in_array($historial->estadoAccion?->nombre, [
+                EstadoAccionEnum::CorreccionesSolicitadas,
+                EstadoAccionEnum::Aprobada,
+                EstadoAccionEnum::Rechazada,
+            ], true),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $datos
+     * @param  list<UploadedFile>  $evidencias
+     */
+    public function actualizarPropuesta(array $datos, array $evidencias, UsuarioInstitucional $solicitante): void
+    {
+        $archivosGuardados = [];
+
+        try {
+            DB::transaction(function () use ($datos, $evidencias, $solicitante, &$archivosGuardados): void {
+                $accion = static::query()->lockForUpdate()->findOrFail($this->getKey());
+                $accion->autorizarEdicion($solicitante);
+
+                $accion->update(Arr::only($datos, [
+                    'nombre',
+                    'descripcion',
+                    'idEjeTrabajo',
+                    'modalidad',
+                    'formaTrabajo',
+                    'fechaInicio',
+                    'fechaTermino',
+                    'requerimientos',
+                ]));
+
+                if ($accion->estadoAccion->nombre === EstadoAccionEnum::CorreccionesSolicitadas) {
+                    $rol = $solicitante->tieneRol(RolSistemaEnum::Estudiante)
+                        ? RolSistemaEnum::Estudiante
+                        : RolSistemaEnum::Maestro;
+
+                    TransicionEstadoAccion::validar(
+                        $accion->estadoAccion->nombre,
+                        EstadoAccionEnum::PendienteDeRevision,
+                        $rol,
+                    );
+
+                    $estadoPendiente = EstadoAccion::query()
+                        ->where('nombre', EstadoAccionEnum::PendienteDeRevision->value)
+                        ->firstOrFail();
+
+                    $accion->registrarCambioEstado(
+                        $estadoPendiente->getKey(),
+                        $solicitante->getKey(),
+                        'El solicitante corrigió la propuesta y la reenvió a revisión.',
+                    );
+                }
+
+                foreach ($evidencias as $archivo) {
+                    $ruta = $archivo->store('evidencias/'.$accion->getKey(), 'public');
+
+                    if ($ruta === false) {
+                        throw new RuntimeException('No se pudo guardar la evidencia.');
+                    }
+
+                    $archivosGuardados[] = $ruta;
+
+                    $accion->evidencias()->create([
+                        'nombreArchivo' => $archivo->getClientOriginalName(),
+                        'ubicacionArchivo' => $ruta,
+                        'tipoArchivo' => $archivo->getMimeType(),
+                        'fechaCarga' => now(),
+                        'idUsuarioCarga' => $solicitante->getKey(),
+                    ]);
+                }
+            });
+        } catch (Throwable $exception) {
+            if ($archivosGuardados !== []) {
+                Storage::disk('public')->delete($archivosGuardados);
+            }
+
+            throw $exception;
+        }
+
+        $this->refresh();
     }
 
     public function dictaminar(
