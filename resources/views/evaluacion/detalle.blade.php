@@ -4,6 +4,21 @@
             ← Volver a la bandeja de propuestas
         </a>
 
+        @if (session('status'))
+            <p role="status" class="rounded-xl border border-uv-green bg-uv-blue-soft p-4 text-sm font-semibold text-uv-blue">{{ session('status') }}</p>
+        @endif
+
+        @if ($errors->any())
+            <div role="alert" class="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+                <p class="font-semibold">No se pudo guardar el dictamen.</p>
+                <ul class="list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <article class="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
             <div class="flex flex-col gap-4 border-b-4 border-uv-green bg-uv-blue px-6 py-8 text-white sm:px-8 sm:py-10">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -98,6 +113,43 @@
             </div>
         </article>
 
+        @if ($accion->estadoAccion?->nombre?->esEvaluable())
+            <section class="flex flex-col gap-6 rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8" aria-labelledby="dictamen-titulo">
+                <h2 id="dictamen-titulo" class="text-lg font-bold text-ink">Emitir dictamen</h2>
+                <form method="POST" action="{{ route('evaluacion.propuestas.dictaminar', $accion) }}" class="flex flex-col gap-5">
+                    @csrf
+
+                    <div class="flex flex-col gap-2">
+                        <label for="dictamen-estado" class="text-sm font-semibold text-ink">Dictamen (obligatorio)</label>
+                        <select id="dictamen-estado" name="estado" required aria-invalid="{{ $errors->has('estado') ? 'true' : 'false' }}" @if ($errors->has('estado')) aria-describedby="dictamen-estado-error" @endif class="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
+                            <option value="">Selecciona un dictamen</option>
+                            @foreach ([
+                                \App\Enums\EstadoAccionEnum::Aprobada->value => 'Aprobar',
+                                \App\Enums\EstadoAccionEnum::CorreccionesSolicitadas->value => 'Solicitar correcciones',
+                                \App\Enums\EstadoAccionEnum::Rechazada->value => 'Rechazar',
+                            ] as $valor => $etiqueta)
+                                <option value="{{ $valor }}" @selected(old('estado') === $valor)>{{ $etiqueta }}</option>
+                            @endforeach
+                        </select>
+                        @error('estado')
+                            <p id="dictamen-estado-error" class="text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="dictamen-motivo" class="text-sm font-semibold text-ink">Comentario / motivo (obligatorio)</label>
+                        <p id="dictamen-motivo-ayuda" class="text-sm text-muted">Explica el motivo de la aprobación, las correcciones solicitadas o el rechazo.</p>
+                        <textarea id="dictamen-motivo" name="motivo" rows="5" required aria-invalid="{{ $errors->has('motivo') ? 'true' : 'false' }}" aria-describedby="dictamen-motivo-ayuda{{ $errors->has('motivo') ? ' dictamen-motivo-error' : '' }}" class="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">{{ old('motivo') }}</textarea>
+                        @error('motivo')
+                            <p id="dictamen-motivo-error" class="text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="inline-flex self-start rounded-lg bg-uv-blue px-5 py-3 text-sm font-semibold text-white hover:bg-uv-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">Guardar dictamen</button>
+                </form>
+            </section>
+        @endif
+
         <section class="flex flex-col gap-6 rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8" aria-labelledby="historial-titulo">
             <h2 id="historial-titulo" class="text-lg font-bold text-ink">Historial de estados</h2>
             @if ($accion->historialEstados->isEmpty())
@@ -106,7 +158,12 @@
                 <ol class="flex flex-col gap-6 border-l-2 border-uv-green pl-5">
                     @foreach ($accion->historialEstados as $historial)
                         <li class="flex flex-col gap-3">
-                            <h3 class="text-sm font-bold text-uv-blue">{{ $historial->estadoAccion?->nombre?->etiqueta() ?? 'Sin estado' }}</h3>
+                            <h3 class="text-sm font-bold text-uv-blue">
+                                @if (! $loop->first)
+                                    {{ $accion->historialEstados[$loop->index - 1]->estadoAccion?->nombre?->etiqueta() ?? 'Sin estado' }} →
+                                @endif
+                                {{ $historial->estadoAccion?->nombre?->etiqueta() ?? 'Sin estado' }}
+                            </h3>
                             <dl class="grid gap-3 text-sm sm:grid-cols-2">
                                 <div>
                                     <dt class="text-xs font-semibold text-muted">Fecha</dt>

@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Builders\AccionSustentabilidadBuilder;
+use App\Enums\EstadoAccionEnum;
 use App\Enums\FormaTrabajoEnum;
+use App\Enums\RolSistemaEnum;
+use App\Support\AccionSustentabilidad\TransicionEstadoAccion;
 use Database\Factories\AccionSustentabilidadFactory;
+use DomainException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -233,6 +237,42 @@ class AccionSustentabilidad extends Model
         ]);
 
         return $this;
+    }
+
+    public function dictaminar(
+        EstadoAccionEnum $destino,
+        UsuarioInstitucional $responsable,
+        string $motivo,
+    ): void {
+        if (! $responsable->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad)) {
+            throw new DomainException('Solo la coordinadora de sustentabilidad puede dictaminar propuestas.');
+        }
+
+        DB::transaction(function () use ($destino, $responsable, $motivo): void {
+            $accion = static::query()->lockForUpdate()->findOrFail($this->getKey());
+
+            TransicionEstadoAccion::validar(
+                $accion->estadoAccion->nombre,
+                $destino,
+                RolSistemaEnum::CoordinadoraSustentabilidad,
+                $motivo,
+            );
+
+            $nuevoEstado = EstadoAccion::query()->where('nombre', $destino->value)->firstOrFail();
+
+            if (! $accion->historialEstados()->exists()) {
+                $accion->historialEstados()->create([
+                    'idEstadoAccion' => $accion->idEstadoAccion,
+                    'idUsuarioResponsable' => null,
+                    'fechaCambio' => now(),
+                    'motivo' => 'Estado previo al primer dictamen.',
+                ]);
+            }
+
+            $accion->registrarCambioEstado($nuevoEstado->getKey(), $responsable->getKey(), trim($motivo));
+        });
+
+        $this->refresh();
     }
 
     public function registrarCambioEstado(

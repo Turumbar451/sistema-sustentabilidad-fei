@@ -35,6 +35,10 @@ Route::middleware('rol:'.RolSistemaEnum::CoordinadoraSustentabilidad->value)->gr
     Route::get('/evaluacion/propuestas/{accionSustentabilidad}', [EvaluacionPropuestaController::class, 'mostrarDetalle'])
         ->whereNumber('accionSustentabilidad')
         ->name('evaluacion.propuestas.detalle');
+
+    Route::post('/evaluacion/propuestas/{accionSustentabilidad}/dictaminar', [EvaluacionPropuestaController::class, 'dictaminar'])
+        ->whereNumber('accionSustentabilidad')
+        ->name('evaluacion.propuestas.dictaminar');
 });
 
 Route::get('/acciones/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'mostrarDetalle'])
