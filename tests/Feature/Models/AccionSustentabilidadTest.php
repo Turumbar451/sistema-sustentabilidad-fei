@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\EstadoAccionEnum;
-use App\Enums\FormaTrabajoEnum;
 use App\Models\AccionSustentabilidad;
 use App\Models\EstadoAccion;
 use App\Models\Participacion;
@@ -99,45 +98,6 @@ it('publica únicamente acciones aprobadas en ejecución o finalizadas', functio
         $enEjecucion->idAccion,
         $finalizada->idAccion,
     ]);
-});
-
-it('filtra publicaciones por búsqueda modalidad forma de trabajo o estado', function (string $campo, mixed $valor) {
-    $solicitante = UsuarioInstitucional::factory()->create();
-    $base = AccionSustentabilidad::factory()->recycle($solicitante);
-    $objetivo = $base->finalizada()->create([
-        'nombre' => 'Monitoreo de agua',
-        'modalidad' => 'Presencial',
-        'formaTrabajo' => FormaTrabajoEnum::Individual,
-    ]);
-    $base->aprobada()->create([
-        'nombre' => 'Ahorro de energía',
-        'modalidad' => 'Virtual',
-        'formaTrabajo' => FormaTrabajoEnum::EquipoConformado,
-    ]);
-
-    $resultado = AccionSustentabilidad::obtenerAccionesPublicadas([$campo => $valor]);
-
-    expect($resultado->modelKeys())->toBe([$objetivo->idAccion]);
-})->with([
-    'búsqueda q' => ['q', 'agua'],
-    'alias buscar' => ['buscar', 'agua'],
-    'modalidad individual' => ['modalidad', 'Presencial'],
-    'lista de modalidades' => ['modalidad', ['Presencial']],
-    'forma de trabajo texto' => ['formaTrabajo', 'Individual'],
-    'forma de trabajo enum' => ['formaTrabajo', FormaTrabajoEnum::Individual],
-    'estado texto' => ['estado', 'Finalizada'],
-    'estado enum' => ['estado', EstadoAccionEnum::Finalizada],
-]);
-
-it('interpreta las comillas de la búsqueda como texto y no como instrucciones SQL', function () {
-    $accion = AccionSustentabilidad::factory()->aprobada()->create([
-        'nombre' => 'Monitoreo de agua',
-    ]);
-
-    $resultado = AccionSustentabilidad::obtenerAccionesPublicadas(['q' => "' OR 1=1 --"]);
-
-    expect($resultado)->toHaveCount(0);
-    $this->assertModelExists($accion);
 });
 
 it('mantiene acotadas las consultas al crecer el catálogo y entrega sus relaciones y participaciones', function () {

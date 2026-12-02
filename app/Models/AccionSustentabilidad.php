@@ -139,25 +139,18 @@ class AccionSustentabilidad extends Model
         return $this->hasMany(Evidencia::class, 'idAccion', 'idAccion');
     }
 
-    /**
-     * @param  array<string, mixed>  $filtros
-     * @return Collection<int, self>
-     */
-    public static function obtenerAccionesPublicadas(array $filtros = []): Collection
+    /** @return Collection<int, self> */
+    public static function obtenerAccionesPublicadas(): Collection
     {
-        return static::query()->paraCatalogo($filtros)->get();
+        return static::query()->paraCatalogo()->get();
     }
 
-    /**
-     * @param  array<string, mixed>  $filtros
-     * @return LengthAwarePaginator<int, self>
-     */
+    /** @return LengthAwarePaginator<int, self> */
     public static function paginarAccionesPublicadas(
-        array $filtros = [],
         int $porPagina = 9,
         int $pagina = 1,
     ): LengthAwarePaginator {
-        return static::query()->paraCatalogo($filtros)->paginate($porPagina, ['*'], 'page', $pagina);
+        return static::query()->paraCatalogo()->paginate($porPagina, ['*'], 'page', $pagina);
     }
 
     /** @return LengthAwarePaginator<int, self> */

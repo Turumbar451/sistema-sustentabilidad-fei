@@ -73,7 +73,7 @@ El acceso local permite iniciar una sesión persistente con una cuenta existente
 ### Flujos cubiertos
 
 1. **Acceso local:** seleccionar una cuenta en `/acceso-local` inicia la sesión de desarrollo. Esta ruta solo está disponible en el entorno `local`; fuera de él responde con 404.
-2. **Consulta pública:** `/` permite consultar y filtrar el catálogo; `/acciones/{id}` muestra el detalle de una acción publicada. Una propuesta pendiente, rechazada o con correcciones solicitadas no se publica y su detalle público responde con 404.
+2. **Consulta pública:** `/` muestra el catálogo de acciones publicadas, con las más recientes primero y nueve acciones por página; `/acciones/{id}` muestra el detalle de una acción publicada. Una propuesta pendiente, rechazada o con correcciones solicitadas no se publica y su detalle público responde con 404.
 3. **Registro y seguimiento:** Estudiante y Maestro registran en `/acciones/registrar`. La propuesta queda en `PendienteDeRevision`, se crea su historial inicial y aparece en `/mis-propuestas`, con acceso privado del solicitante a su detalle. Las propuestas registradas por la Coordinadora quedan en `Aprobada` y se publican directamente.
 4. **Evaluación:** la Coordinadora consulta `/evaluacion/propuestas` y el detalle de evaluación. Puede dictaminar `Aprobada`, `CorreccionesSolicitadas` o `Rechazada`; cada dictamen requiere motivo y registra estado, responsable, fecha y comentario en `HistorialEstadoAccion`.
 5. **Edición y corrección:** Estudiante y Maestro pueden editar únicamente sus propias propuestas en `PendienteDeRevision` o `CorreccionesSolicitadas`. El formulario muestra las observaciones de evaluación. Al guardar una propuesta con correcciones solicitadas, vuelve a `PendienteDeRevision` y agrega el reenvío al historial, conservando los registros anteriores. Una propuesta pendiente conserva su estado al editarse.
@@ -120,8 +120,7 @@ Sesiones y caché usan archivos. Si ya existe una configuración local, establec
 
 El controlador coordina las peticiones y devuelve las vistas o redirecciones. Las consultas y las operaciones del dominio se ejecutan a través de los modelos; el registro se coordina con `RegistrarPropuesta`, sin dependencias de Blade ni respuestas HTTP.
 
-- `app/Http/Requests/AccionSustentabilidad/ConsultarAccionesRequest.php`: valida los parámetros de consulta y normaliza sus filtros y alias.
-- `app/Builders/AccionSustentabilidadBuilder.php`: reúne los filtros, el orden y las relaciones de las consultas Eloquent del catálogo.
+- `app/Builders/AccionSustentabilidadBuilder.php`: reúne las consultas Eloquent del catálogo, las propuestas del solicitante y la bandeja de evaluación. El catálogo utiliza un orden fijo por fecha de registro descendente.
 - `app/Models/AccionSustentabilidad.php`: define atributos, relaciones y operaciones del dominio; ofrece consultas completas o paginadas utilizando su Builder.
 - `app/Actions/AccionSustentabilidad/RegistrarPropuesta.php`: coordina el registro, la elección del estado inicial, el historial y las evidencias dentro de una transacción; elimina los archivos nuevos si la operación falla.
 

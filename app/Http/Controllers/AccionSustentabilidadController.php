@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\AccionSustentabilidad\RegistrarPropuesta;
-use App\Enums\EstadoAccionEnum;
-use App\Enums\FormaTrabajoEnum;
 use App\Enums\RolSistemaEnum;
 use App\Http\Requests\AccionSustentabilidad\ActualizarPropuestaRequest;
-use App\Http\Requests\AccionSustentabilidad\ConsultarAccionesRequest;
 use App\Http\Requests\AccionSustentabilidad\RegistrarAccionRequest;
 use App\Models\AccionSustentabilidad;
 use App\Models\EjeTrabajo;
@@ -19,21 +16,16 @@ use Illuminate\Http\Request;
 
 class AccionSustentabilidadController
 {
-    public function consultar(ConsultarAccionesRequest $request): View
+    public function consultar(Request $request): View
     {
-        $filtros = $request->filtros();
+        $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
 
         return view('accion-sustentabilidad.consultar', [
             'acciones' => AccionSustentabilidad::paginarAccionesPublicadas(
-                $filtros,
                 pagina: $request->integer('page', 1),
-            )->withQueryString(),
-            'ejes' => EjeTrabajo::obtenerTodos(),
-            'modalidades' => ['Presencial', 'Virtual', 'Híbrida'],
-            'formasTrabajo' => array_column(FormaTrabajoEnum::cases(), 'value'),
-            'estados' => EstadoAccionEnum::valoresVisiblesEnCatalogo(),
-            'filtros' => $filtros,
-            'hayFiltros' => $request->hayFiltros(),
+            ),
         ]);
     }
 
