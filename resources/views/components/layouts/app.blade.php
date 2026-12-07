@@ -122,12 +122,20 @@
                         </form>
                     </div>
                 @else
-                    @if (app()->isLocal())
-                        <a href="{{ route('acceso-local.mostrar') }}"
-                           class="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-uv-blue hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
-                            Acceso local
-                        </a>
-                    @endif
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if (config('services.uv_ldap.enabled'))
+                            <a href="{{ secure_url(route('acceso-institucional.mostrar', [], false)) }}"
+                               class="rounded-lg bg-uv-blue px-3 py-2 text-sm font-semibold text-white hover:bg-uv-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
+                                Acceso institucional
+                            </a>
+                        @endif
+                        @if (app()->isLocal())
+                            <a href="{{ route('acceso-local.mostrar') }}"
+                               class="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-uv-blue hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
+                                Acceso local
+                            </a>
+                        @endif
+                    </div>
                 @endauth
             </div>
         </header>

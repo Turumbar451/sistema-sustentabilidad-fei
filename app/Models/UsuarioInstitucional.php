@@ -89,6 +89,14 @@ class UsuarioInstitucional extends Authenticatable
             ->first();
     }
 
+    public static function buscarPorCorreo(string $correo): ?self
+    {
+        return static::query()
+            ->with('rolesVigentes:Rol.idRol,Rol.nombre')
+            ->where('correoInstitucional', $correo)
+            ->first();
+    }
+
     public function tieneRol(RolSistemaEnum|string $rol): bool
     {
         return $this->tieneAlgunRol([$rol]);

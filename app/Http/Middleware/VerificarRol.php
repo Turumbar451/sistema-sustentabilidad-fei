@@ -20,6 +20,10 @@ class VerificarRol
                 return redirect()->route('acceso-local.mostrar');
             }
 
+            if ($request->isMethod('GET') && config('services.uv_ldap.enabled')) {
+                return redirect()->secure(route('acceso-institucional.mostrar', [], false));
+            }
+
             abort(403);
         }
 

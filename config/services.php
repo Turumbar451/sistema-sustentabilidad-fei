@@ -2,6 +2,18 @@
 
 return [
 
+    'uv_ldap' => [
+        'enabled' => env('UV_LDAP_ENABLED', false),
+        'uri' => env('UV_LDAP_URI', ''),
+        'start_tls' => env('UV_LDAP_START_TLS', true),
+        'timeout' => (int) env('UV_LDAP_TIMEOUT', 5),
+        'ca_cert' => env('UV_LDAP_CA_CERT'),
+        'domains' => array_values(array_filter(array_map(
+            static fn (string $dominio): string => mb_strtolower(trim($dominio)),
+            explode(',', env('UV_LDAP_DOMAINS', 'uv.mx')),
+        ))),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

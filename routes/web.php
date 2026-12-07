@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RolSistemaEnum;
+use App\Http\Controllers\AccesoInstitucionalController;
 use App\Http\Controllers\AccesoLocalController;
 use App\Http\Controllers\AccionSustentabilidadController;
 use App\Http\Controllers\EvaluacionPropuestaController;
@@ -57,6 +58,13 @@ Route::middleware('rol:'.RolSistemaEnum::CoordinadoraSustentabilidad->value)->gr
 Route::get('/acciones/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'mostrarDetalle'])
     ->whereNumber('accionSustentabilidad')
     ->name('acciones.detalle');
+
+Route::get('/acceso-institucional', [AccesoInstitucionalController::class, 'mostrar'])
+    ->name('acceso-institucional.mostrar');
+
+Route::post('/acceso-institucional', [AccesoInstitucionalController::class, 'iniciar'])
+    ->middleware('throttle:acceso-institucional')
+    ->name('acceso-institucional.iniciar');
 
 Route::get('/acceso-local', [AccesoLocalController::class, 'mostrar'])
     ->name('acceso-local.mostrar');
