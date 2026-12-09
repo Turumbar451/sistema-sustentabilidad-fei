@@ -68,7 +68,8 @@ class RegistrarPropuesta
                 );
 
                 $accion = AccionSustentabilidad::query()->create([
-                    'folio' => 'FEI-'.$fechaRegistro->year.'-'.Str::ulid(),
+                    // El folio es obligatorio y único antes de que la base asigne el ID.
+                    'folio' => 'TEMP-'.Str::ulid(),
                     'nombre' => $datosValidados['nombre'],
                     'descripcion' => $datosValidados['descripcion'],
                     'idEjeTrabajo' => $datosValidados['idEjeTrabajo'],
@@ -80,6 +81,10 @@ class RegistrarPropuesta
                     'fechaRegistro' => $fechaRegistro,
                     'idUsuarioSolicitante' => $idSolicitante,
                     'idEstadoAccion' => $estadoInicial->getKey(),
+                ]);
+
+                $accion->update([
+                    'folio' => str_pad((string) $accion->getKey(), 3, '0', STR_PAD_LEFT),
                 ]);
 
                 $accion->historialEstados()->create([

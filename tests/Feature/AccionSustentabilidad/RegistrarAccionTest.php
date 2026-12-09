@@ -139,7 +139,7 @@ it('registra la propuesta del usuario actual como pendiente e ignora campos cont
     expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::PendienteDeRevision);
     expect($accion->formaTrabajo)->toBe(FormaTrabajoEnum::from($forma));
     expect($accion->modalidad)->toBe('Presencial');
-    expect($accion->folio)->toStartWith('FEI-2026-')->not->toBe('FOLIO-ALTERADO');
+    expect($accion->folio)->toBe(sprintf('%03d', $accion->getKey()))->not->toBe('FOLIO-ALTERADO');
     expect($accion->fechaRegistro->format('Y-m-d H:i:s'))->toBe('2026-11-18 10:00:00');
     expect($accion->requerimientos)->toBeNull();
     $this->assertDatabaseCount('HistorialEstadoAccion', 1);
@@ -172,6 +172,7 @@ it('aprueba directamente una acción de la Coordinadora con fechas pasadas y sin
     expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::Aprobada);
     expect($accion->idUsuarioSolicitante)->toBe($usuario->getKey());
     expect($accion->evidencias)->toBeEmpty();
+    expect($accion->folio)->toBe(sprintf('%03d', $accion->getKey()));
     expect($accion->fechaInicio->format('Y-m-d'))->toBe('2026-12-01');
     expect($accion->fechaTermino->format('Y-m-d'))->toBe('2026-12-01');
     $this->assertDatabaseCount('HistorialEstadoAccion', 1);
@@ -414,18 +415,72 @@ it('conserva los datos del formulario y muestra errores escapando el contenido a
         ->assertSee('La fecha de término debe ser igual o posterior a la fecha de inicio.');
 });
 
-it('genera folios diferentes para propuestas registradas en el mismo instante', function () {
+it('genera folios consecutivos para propuestas y acciones registradas en el mismo instante', function () {
     $this->travelTo('2026-11-18 10:00:00');
-    $usuario = UsuarioInstitucional::factory()->create();
+    $usuario = UsuarioInstitucional::factory()->estudiante()->create();
+    $coordinadora = UsuarioInstitucional::factory()->coordinadora()->create();
     $eje = EjeTrabajo::factory()->create();
-    $datos = [...datosRegistroDeAccion($eje), 'idUsuarioSolicitante' => $usuario->getKey()];
+    $datos = datosRegistroDeAccion($eje);
 
     $registro = new RegistrarPropuesta;
-    $primera = $registro->ejecutar($datos);
-    $segunda = $registro->ejecutar($datos);
+    $primera = $registro->ejecutar($datos, usuarioSolicitante: $usuario);
+    $segunda = $registro->ejecutar($datos, usuarioSolicitante: $coordinadora);
+    $tercera = $registro->ejecutar($datos, usuarioSolicitante: $usuario);
 
-    expect($primera->folio)->not->toBe($segunda->folio);
+    expect($primera->folio)->toBe(sprintf('%03d', $primera->getKey()));
+    expect((int) $segunda->folio)->toBe((int) $primera->folio + 1);
+    expect((int) $tercera->folio)->toBe((int) $segunda->folio + 1);
+    foreach ([$primera, $segunda, $tercera] as $accion) {
+        $this->assertDatabaseHas('AccionSustentabilidad', [
+            'idAccion' => $accion->getKey(),
+            'folio' => sprintf('%03d', $accion->getKey()),
+        ]);
+    }
+    $this->assertDatabaseCount('AccionSustentabilidad', 3);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 3);
+});
+
+it('conserva los folios existentes y continúa el consecutivo sin recortarlo al superar tres dígitos', function () {
+    $anterior = AccionSustentabilidad::factory()->create([
+        'idAccion' => 999,
+        'folio' => 'FEI-2026-LEGADO',
+    ]);
+    $usuario = UsuarioInstitucional::factory()->estudiante()->create();
+    $datos = datosRegistroDeAccion(EjeTrabajo::factory()->create());
+
+    $accion = (new RegistrarPropuesta)->ejecutar($datos, usuarioSolicitante: $usuario);
+
+    expect($accion->getKey())->toBeGreaterThanOrEqual(1000);
+    expect($accion->folio)->toBe((string) $accion->getKey());
+    $this->assertDatabaseHas('AccionSustentabilidad', [
+        'idAccion' => $accion->getKey(),
+        'folio' => (string) $accion->getKey(),
+    ]);
+    expect($anterior->refresh()->folio)->toBe('FEI-2026-LEGADO');
     $this->assertDatabaseCount('AccionSustentabilidad', 2);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 1);
+});
+
+it('continúa la numeración al cambiar de año', function () {
+    $usuario = UsuarioInstitucional::factory()->estudiante()->create();
+    $datos = array_replace(datosRegistroDeAccion(EjeTrabajo::factory()->create()), [
+        'fechaInicio' => '2027-01-02',
+        'fechaTermino' => '2027-01-02',
+    ]);
+    $registro = new RegistrarPropuesta;
+    $this->travelTo('2026-12-31 23:59:59');
+    $primera = $registro->ejecutar($datos, usuarioSolicitante: $usuario);
+
+    $this->travelTo('2027-01-01 00:00:00');
+    $segunda = $registro->ejecutar($datos, usuarioSolicitante: $usuario);
+
+    expect((int) $segunda->folio)->toBe((int) $primera->folio + 1);
+    $this->assertDatabaseHas('AccionSustentabilidad', [
+        'idAccion' => $segunda->getKey(),
+        'folio' => sprintf('%03d', $segunda->getKey()),
+    ]);
+    $this->assertDatabaseCount('AccionSustentabilidad', 2);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 2);
 });
 
 it('revierte la propuesta y su historial si no puede escribir una evidencia', function () {
