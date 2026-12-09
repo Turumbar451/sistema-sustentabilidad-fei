@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    $this->travelTo('2026-12-08 10:00:00');
+});
+
 dataset('roles solicitantes para editar propuestas', [
     'estudiante' => [RolSistemaEnum::Estudiante],
     'maestro' => [RolSistemaEnum::Maestro],
@@ -93,6 +97,36 @@ it('actualiza una propuesta pendiente conservando su estado y todo su historial'
     expect($accion->historialEstados()->count())->toBe(1);
     expect($historial->refresh()->getAttributes())->toEqual($historialPrevio);
 })->with('roles solicitantes para editar propuestas');
+
+it('bloquea fechas pasadas al editar o reenviar sin modificar la propuesta', function (RolSistemaEnum $rol, EstadoAccionEnum $estado): void {
+    Storage::fake('public');
+    $solicitante = UsuarioInstitucional::factory()->conRol($rol)->create();
+    $accion = AccionSustentabilidad::factory()->enEstado($estado)
+        ->for($solicitante, 'solicitante')->create();
+    $datosPrevios = $accion->refresh()->getAttributes();
+    $datos = datosEdicionPropuesta($accion, [
+        'fechaInicio' => '2026-12-07',
+        'fechaTermino' => '2026-12-10',
+    ]);
+
+    $respuesta = $this->actingAs($solicitante)->get(route('acciones.editar', $accion))
+        ->assertOk()
+        ->assertSee('Selecciona hoy o una fecha posterior.');
+    $documento = new DOMDocument;
+    $documento->loadHTML('<?xml encoding="UTF-8">'.$respuesta->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+    expect($documento->getElementById('fechaInicio')->getAttribute('min'))->toBe('2026-12-08');
+    expect($documento->getElementById('fechaTermino')->getAttribute('min'))->toBe('2026-12-08');
+
+    $this->from(route('acciones.editar', $accion))
+        ->put(route('acciones.actualizar', $accion), $datos)
+        ->assertRedirect(route('acciones.editar', $accion))
+        ->assertSessionHasErrors(['fechaInicio' => 'La fecha de inicio debe ser hoy o una fecha posterior.']);
+
+    expect($accion->refresh()->getAttributes())->toEqual($datosPrevios);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
+    $this->assertDatabaseCount('Evidencia', 0);
+    Storage::disk('public')->assertEmpty();
+})->with('roles solicitantes para editar propuestas')->with('estados editables de propuestas');
 
 it('reenvía las correcciones a revisión sin alterar dictámenes anteriores y aparece pendiente en la bandeja', function (RolSistemaEnum $rol): void {
     $solicitante = UsuarioInstitucional::factory()->conRol($rol)->create();

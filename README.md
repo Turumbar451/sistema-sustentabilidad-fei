@@ -83,6 +83,8 @@ El acceso local permite iniciar una sesión persistente con una cuenta existente
 
 La integración utiliza la extensión nativa `ldap` de PHP, sin paquetes nuevos. El acceso en `/acceso-institucional` está **deshabilitado por defecto**: requiere habilitación explícita y responde con 404 mientras esté deshabilitado. El acceso local y el catálogo funcionan sin esa extensión y sin conectividad con la UV.
 
+Los usuarios pueden acceder al sistema desde cualquier red mediante el sitio web público por HTTPS. Es el servidor que ejecuta Laravel quien se comunica con el directorio LDAP; el navegador del usuario no se conecta directamente a `148.226.12.10`. En desarrollo, ese servidor es la computadora donde se ejecuta `php artisan serve`; en producción es el servidor de alojamiento. Solo este último necesita una ruta de red autorizada hacia LDAP, que debe acordarse con la UV. No se requiere que cada usuario esté en la red UV o tenga una VPN. Un timeout desde un equipo no demuestra que el servicio esté limitado a la intranet.
+
 El fragmento proporcionado es viable como base para un bind con correo (UPN), pero no debe ejecutarse literalmente: no protege el transporte, no valida los datos, no establece tiempos de espera ni cierra la conexión. Además, `ldap_connect()` solo prepara los parámetros; no comprueba la disponibilidad del servidor. Se utiliza la firma con una URI completa, compatible con PHP 8.5; la firma separada de host y puerto está obsoleta desde PHP 8.3. Una contraseña vacía se rechaza antes del bind porque puede permitir autenticación anónima. Véanse los manuales de [ldap_connect](https://www.php.net/manual/en/function.ldap-connect.php), [ldap_bind](https://www.php.net/manual/en/function.ldap-bind.php) y [opciones LDAP](https://www.php.net/manual/en/function.ldap-set-option.php).
 
 #### Requisitos antes de habilitar
@@ -92,7 +94,11 @@ El fragmento proporcionado es viable como base para un bind con correo (UPN), pe
 3. Servir el formulario por **HTTPS**, incluido el desarrollo cuando se use LDAP real. El controlador rechaza HTTP con 403. En despliegue, configurar cookies de sesión seguras (`SESSION_SECURE_COOKIE=true`) y, si existe un proxy, su reconocimiento correcto de HTTPS. El acceso demo `/acceso-local` conserva su funcionamiento habitual.
 4. Registrar previamente al usuario en `UsuarioInstitucional` con el correo que la UV acepta para el bind. Administrar sus permisos mediante los roles locales existentes. Las cuentas demo del seeder no se convierten automáticamente en cuentas institucionales reales.
 
-La configuración se encuentra en `config/services.php`, en `uv_ldap`. Proporcionar las siguientes variables mediante el entorno del proceso o la configuración del servidor; no se modificaron archivos `.env`:
+La configuración se encuentra en `config/services.php`, en `uv_ldap`. Las variables de entorno se escriben en mayúsculas: `UV_LDAP_ENABLED`, no `uv_ldap_enabled`. El bloque de referencia está en `.env.example`; al configurar el entorno local, agregarlo al `.env` existente sin reemplazar las demás opciones. No copiar `.env.example` completo sobre un `.env` ya configurado.
+
+El formulario está en `resources/views/auth/acceso-institucional.blade.php`, con ruta `/acceso-institucional`. Cuando `UV_LDAP_ENABLED=false` o no está definida, el botón institucional no se muestra y la ruta devuelve 404. Con `UV_LDAP_ENABLED=true`, aparece el botón y el formulario requiere HTTPS; cambiar la bandera por sí solo no verifica la conexión con la UV. Después de cambiar variables en desarrollo, ejecutar `php artisan config:clear` para descartar una configuración anterior en caché.
+
+Proporcionar las siguientes variables mediante `.env`, el entorno del proceso o la configuración del servidor. El correo y la contraseña de cada usuario se escriben únicamente en el formulario, no en estas variables:
 
 | Variable | Valor predeterminado | Uso |
 | --- | --- | --- |

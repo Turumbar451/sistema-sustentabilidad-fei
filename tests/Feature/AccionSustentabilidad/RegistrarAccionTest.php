@@ -18,6 +18,15 @@ use League\Flysystem\UnableToCreateDirectory;
 
 uses(LazilyRefreshDatabase::class);
 
+beforeEach(function () {
+    $this->travelTo('2026-11-18 10:00:00');
+});
+
+dataset('solicitantes sujetos al bloqueo de fechas', [
+    'estudiante' => [RolSistemaEnum::Estudiante],
+    'maestro' => [RolSistemaEnum::Maestro],
+]);
+
 function datosRegistroDeAccion(EjeTrabajo $eje): array
 {
     return [
@@ -71,16 +80,25 @@ it('explica la revisión de la Coordinadora antes de publicar propuestas de estu
     'maestro' => [RolSistemaEnum::Maestro],
 ]);
 
-it('explica la aprobación directa y la publicación al registrar una propuesta de la Coordinadora', function () {
+it('presenta el registro como una acción y explica su publicación directa a la Coordinadora', function () {
     $usuario = UsuarioInstitucional::factory()->create();
     $usuario->asignarRol(RolSistemaEnum::CoordinadoraSustentabilidad);
 
     $this->actingAs($usuario)->get(route('acciones.formulario-registro'))
         ->assertOk()
+        ->assertSee('Registro de acción')
+        ->assertSee('Nueva acción')
+        ->assertSee('Datos de la acción')
+        ->assertSee('Nombre de la acción')
+        ->assertSee('Registrar acción')
+        ->assertSee('Mis acciones')
         ->assertSee('Aprobación y publicación')
-        ->assertSee('Tu propuesta queda aprobada directamente y se publica en el catálogo.')
-        ->assertSee('La propuesta queda aprobada directamente.')
+        ->assertSee('Tu acción queda aprobada directamente y se publica en el catálogo.')
+        ->assertSee('La acción queda aprobada directamente.')
         ->assertSee('La acción de sustentabilidad se publica en el catálogo público.')
+        ->assertDontSee('Nueva propuesta')
+        ->assertDontSee('Enviar propuesta')
+        ->assertDontSee('Registrar propuesta')
         ->assertDontSee('Registro para evaluación')
         ->assertDontSee('Pendiente de revisión')
         ->assertDontSee('La Coordinadora evalúa la propuesta antes de publicarla en el catálogo público.');
@@ -135,8 +153,9 @@ it('registra la propuesta del usuario actual como pendiente e ignora campos cont
     $this->get(route('acciones.consultar'))->assertOk()->assertSee($mensaje)->assertDontSee($datos['nombre']);
 })->with(['Individual', 'Equipo conformado']);
 
-it('aprueba directamente la propuesta de la Coordinadora sin evidencias', function () {
+it('aprueba directamente una acción de la Coordinadora con fechas pasadas y sin evidencias', function () {
     Storage::fake('public');
+    $this->travelTo('2026-12-08 10:00:00');
     $usuario = UsuarioInstitucional::factory()->create();
     $usuario->asignarRol(RolSistemaEnum::CoordinadoraSustentabilidad);
     $eje = EjeTrabajo::factory()->create();
@@ -148,11 +167,13 @@ it('aprueba directamente la propuesta de la Coordinadora sin evidencias', functi
     $respuesta = $this->actingAs($usuario)->post(route('acciones.registrar'), $datos);
 
     $accion = AccionSustentabilidad::query()->with(['estadoAccion', 'evidencias'])->sole();
-    $mensaje = "La propuesta {$accion->folio} se registró como Aprobada.";
+    $mensaje = "La acción {$accion->folio} se registró como Aprobada.";
     $respuesta->assertRedirect(route('acciones.consultar'))->assertSessionHas('status', $mensaje);
     expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::Aprobada);
     expect($accion->idUsuarioSolicitante)->toBe($usuario->getKey());
     expect($accion->evidencias)->toBeEmpty();
+    expect($accion->fechaInicio->format('Y-m-d'))->toBe('2026-12-01');
+    expect($accion->fechaTermino->format('Y-m-d'))->toBe('2026-12-01');
     $this->assertDatabaseCount('HistorialEstadoAccion', 1);
     $this->assertDatabaseHas('HistorialEstadoAccion', [
         'idAccion' => $accion->getKey(),
@@ -164,6 +185,115 @@ it('aprueba directamente la propuesta de la Coordinadora sin evidencias', functi
     Storage::disk('public')->assertEmpty();
 
     $this->get(route('acciones.consultar'))->assertOk()->assertSee($datos['nombre']);
+});
+
+it('bloquea fechas anteriores a hoy en los calendarios de estudiantes y maestros', function (RolSistemaEnum $rol) {
+    $this->travelTo('2026-12-08 10:00:00');
+    $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
+
+    $respuesta = $this->actingAs($usuario)->get(route('acciones.formulario-registro'))
+        ->assertOk()
+        ->assertSee('Selecciona hoy o una fecha posterior.');
+
+    $documento = new DOMDocument;
+    $documento->loadHTML('<?xml encoding="UTF-8">'.$respuesta->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+    expect($documento->getElementById('fechaInicio')->getAttribute('min'))->toBe('2026-12-08');
+    expect($documento->getElementById('fechaTermino')->getAttribute('min'))->toBe('2026-12-08');
+})->with('solicitantes sujetos al bloqueo de fechas');
+
+it('rechaza el inicio pasado de una propuesta sin guardar datos ni evidencias', function (RolSistemaEnum $rol, string $termino) {
+    Storage::fake('public');
+    $this->travelTo('2026-12-08 10:00:00');
+    $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
+    $datos = array_replace(datosRegistroDeAccion(EjeTrabajo::factory()->create()), [
+        'fechaInicio' => '2026-12-07',
+        'fechaTermino' => $termino,
+        'evidencias' => [UploadedFile::fake()->create('plan.pdf', 10, 'application/pdf')],
+    ]);
+
+    $this->actingAs($usuario)->from(route('acciones.formulario-registro'))
+        ->post(route('acciones.registrar'), $datos)
+        ->assertRedirect(route('acciones.formulario-registro'))
+        ->assertSessionHasErrors(['fechaInicio' => 'La fecha de inicio debe ser hoy o una fecha posterior.'])
+        ->assertSessionHasInput('fechaInicio', '2026-12-07');
+
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
+    $this->assertDatabaseCount('Evidencia', 0);
+    Storage::disk('public')->assertEmpty();
+})->with('solicitantes sujetos al bloqueo de fechas')->with([
+    'término pasado' => ['2026-12-07'],
+    'término futuro' => ['2026-12-10'],
+]);
+
+it('acepta propuestas que inician hoy o después incluso al final del día', function (RolSistemaEnum $rol, string $fecha) {
+    $this->travelTo('2026-12-08 23:59:59');
+    $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
+    $datos = array_replace(datosRegistroDeAccion(EjeTrabajo::factory()->create()), [
+        'fechaInicio' => $fecha,
+        'fechaTermino' => $fecha,
+    ]);
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), $datos)
+        ->assertRedirect(route('acciones.mis-propuestas'))
+        ->assertSessionHasNoErrors();
+
+    $accion = AccionSustentabilidad::query()->with('estadoAccion')->sole();
+    expect($accion->fechaInicio->format('Y-m-d'))->toBe($fecha);
+    expect($accion->fechaTermino->format('Y-m-d'))->toBe($fecha);
+    expect($accion->idUsuarioSolicitante)->toBe($usuario->getKey());
+    expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::PendienteDeRevision);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 1);
+})->with('solicitantes sujetos al bloqueo de fechas')->with([
+    'hoy' => ['2026-12-08'],
+    'mañana' => ['2026-12-09'],
+]);
+
+it('permite fechas pasadas a la Coordinadora aunque también tenga el rol de maestra', function () {
+    $this->travelTo('2026-12-08 10:00:00');
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->maestro()->create();
+    $datos = datosRegistroDeAccion(EjeTrabajo::factory()->create());
+
+    $respuesta = $this->actingAs($usuario)->get(route('acciones.formulario-registro'))->assertOk();
+    $documento = new DOMDocument;
+    $documento->loadHTML('<?xml encoding="UTF-8">'.$respuesta->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+    expect($documento->getElementById('fechaInicio')->hasAttribute('min'))->toBeFalse();
+
+    $this->post(route('acciones.registrar'), $datos)
+        ->assertRedirect(route('acciones.consultar'))
+        ->assertSessionHasNoErrors();
+
+    $accion = AccionSustentabilidad::query()->with('estadoAccion')->sole();
+    expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::Aprobada);
+    expect($accion->fechaInicio->format('Y-m-d'))->toBe('2026-12-01');
+    $this->assertDatabaseCount('HistorialEstadoAccion', 1);
+});
+
+it('exige que el término sea posterior o igual al inicio también para la Coordinadora', function () {
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $datos = array_replace(datosRegistroDeAccion(EjeTrabajo::factory()->create()), [
+        'fechaInicio' => '2026-11-16',
+        'fechaTermino' => '2026-11-15',
+    ]);
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), $datos)
+        ->assertSessionHasErrors(['fechaTermino' => 'La fecha de término debe ser igual o posterior a la fecha de inicio.']);
+
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
+});
+
+it('usa acción en los errores de campos obligatorios de la Coordinadora', function () {
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), [])
+        ->assertSessionHasErrors([
+            'nombre' => 'Escribe el nombre de la acción.',
+            'descripcion' => 'Describe la acción.',
+        ]);
+
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
 });
 
 it('guarda evidencias PDF JPG y PNG hasta cinco MB con rutas generadas y el usuario que las carga', function () {

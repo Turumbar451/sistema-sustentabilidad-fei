@@ -1,14 +1,14 @@
 @php
     $enlaces = [
         [
-            'nombre' => 'Mis propuestas',
+            'nombre' => $puedeEvaluarPropuestas ? 'Mis acciones' : 'Mis propuestas',
             'url' => route('acciones.mis-propuestas'),
             'visible' => $puedeRegistrarPropuestas,
             'activo' => request()->routeIs('acciones.mis-propuestas', 'acciones.mis-propuestas.detalle'),
             'icono' => 'M3 12h4v8H3v-8Zm7-8h4v16h-4V4Zm7 5h4v11h-4V9Z',
         ],
         [
-            'nombre' => 'Registrar propuesta',
+            'nombre' => $puedeEvaluarPropuestas ? 'Registrar acción' : 'Registrar propuesta',
             'url' => route('acciones.formulario-registro'),
             'visible' => $puedeRegistrarPropuestas,
             'activo' => request()->routeIs('acciones.formulario-registro', 'acciones.registrar'),

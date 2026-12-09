@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 uses(LazilyRefreshDatabase::class);
 
 beforeEach(function () {
+    $this->travelTo('2026-11-26 10:00:00');
     $this->withSession(['_token' => 'token-autorizacion-roles']);
     $this->withHeader('X-CSRF-TOKEN', 'token-autorizacion-roles');
 });
@@ -240,7 +241,7 @@ it('muestra en el menu solo las opciones permitidas para el perfil', function (?
     'visitante' => [null, ['Catálogo público']],
     'estudiante' => [RolSistemaEnum::Estudiante, ['Catálogo público', 'Registrar propuesta', 'Mis propuestas']],
     'maestro' => [RolSistemaEnum::Maestro, ['Catálogo público', 'Registrar propuesta', 'Mis propuestas']],
-    'coordinadora' => [RolSistemaEnum::CoordinadoraSustentabilidad, ['Catálogo público', 'Registrar propuesta', 'Mis propuestas', 'Evaluación de propuestas']],
+    'coordinadora' => [RolSistemaEnum::CoordinadoraSustentabilidad, ['Catálogo público', 'Registrar acción', 'Mis acciones', 'Evaluación de propuestas']],
     'director' => [RolSistemaEnum::Director, ['Catálogo público']],
 ]);
 

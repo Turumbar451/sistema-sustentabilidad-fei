@@ -8,27 +8,23 @@
       · Ruta 'acciones.registrar' para el POST del formulario
       · $ejesTrabajo: colección de ejes de trabajo de la base de datos.
 --}}
-<x-layouts.app title="Registro de propuesta">
-    @php
-        $esCoordinadora = auth('web')->user()?->tieneRol(\App\Enums\RolSistemaEnum::CoordinadoraSustentabilidad) ?? false;
-    @endphp
-
+<x-layouts.app :title="$esCoordinadora ? 'Registro de acción' : 'Registro de propuesta'">
     <div class="mx-auto w-full max-w-7xl">
 
         {{-- ======================= HEADER DE PÁGINA ======================= --}}
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-[27px]">
-                    Nueva propuesta
+                    Nueva {{ $esCoordinadora ? 'acción' : 'propuesta' }}
                 </h1>
                 <p class="mt-1.5 text-sm text-gray-600">
-                    Completa la información para registrar tu propuesta.
+                    Completa la información para registrar tu {{ $esCoordinadora ? 'acción' : 'propuesta' }}.
                 </p>
             </div>
 
             <span class="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-gray-200 bg-gray-100 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                 <span class="h-1.5 w-1.5 rounded-full bg-uv-blue" aria-hidden="true"></span>
-                Nueva propuesta
+                Nueva {{ $esCoordinadora ? 'acción' : 'propuesta' }}
             </span>
         </div>
 
@@ -39,7 +35,7 @@
                     1
                 </span>
                 <span class="min-w-0">
-                    <span class="block truncate text-[13px] font-semibold text-gray-900">Datos de la propuesta</span>
+                    <span class="block truncate text-[13px] font-semibold text-gray-900">Datos de la {{ $esCoordinadora ? 'acción' : 'propuesta' }}</span>
                     <span class="block truncate text-[11px] text-gray-500">Completa los campos requeridos</span>
                 </span>
             </div>
@@ -54,7 +50,7 @@
                     <span class="block text-[13px] font-semibold text-gray-600">{{ $esCoordinadora ? 'Aprobación y publicación' : 'Registro para evaluación' }}</span>
                     <span class="block text-[11px] text-gray-500">
                         @if ($esCoordinadora)
-                            Tu propuesta queda aprobada directamente y se publica en el catálogo.
+                            Tu acción queda aprobada directamente y se publica en el catálogo.
                         @else
                             Tu propuesta queda {{ \App\Enums\EstadoAccionEnum::PendienteDeRevision->etiqueta() }} para evaluación de la Coordinadora antes de publicarse.
                         @endif
@@ -89,7 +85,7 @@
                     <div>
                         <h2 class="text-lg font-bold text-gray-900">Información general</h2>
                         <p class="mt-1 text-xs text-gray-500">
-                            Describe la acción con claridad para facilitar su evaluación.
+                            {{ $esCoordinadora ? 'Describe la acción con claridad para su publicación en el catálogo.' : 'Describe la propuesta con claridad para facilitar su evaluación.' }}
                         </p>
                     </div>
 
@@ -98,7 +94,7 @@
                         {{-- Nombre --}}
                         <div>
                             <label for="nombre" class="mb-1.5 block text-[13px] font-semibold text-gray-700">
-                                Nombre de la propuesta
+                                Nombre de la {{ $esCoordinadora ? 'acción' : 'propuesta' }}
                                 <span class="text-red-600" aria-hidden="true">*</span>
                                 <span class="sr-only">(obligatorio)</span>
                             </label>
@@ -240,9 +236,14 @@
                                     name="fechaInicio"
                                     value="{{ old('fechaInicio') }}"
                                     required
-                                    @error('fechaInicio') aria-invalid="true" aria-describedby="fechaInicio-error" @enderror
+                                    @if ($fechaMinima) min="{{ $fechaMinima }}" @endif
+                                    aria-describedby="fechaInicio-ayuda @error('fechaInicio') fechaInicio-error @enderror"
+                                    @error('fechaInicio') aria-invalid="true" @enderror
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs transition focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-[#28AD56]/25"
                                 >
+                                <p id="fechaInicio-ayuda" class="mt-1.5 text-[11px] text-gray-500">
+                                    {{ $esCoordinadora ? 'Puedes registrar acciones con fechas pasadas.' : 'Selecciona hoy o una fecha posterior.' }}
+                                </p>
                                 @error('fechaInicio')
                                     <p id="fechaInicio-error" class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                                 @enderror
@@ -260,6 +261,7 @@
                                     name="fechaTermino"
                                     value="{{ old('fechaTermino') }}"
                                     required
+                                    min="{{ max($fechaMinima ?? '', old('fechaInicio', '')) }}"
                                     aria-describedby="fechaTermino-ayuda @error('fechaTermino') fechaTermino-error @enderror"
                                     @error('fechaTermino') aria-invalid="true" @enderror
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs transition focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-[#28AD56]/25"
@@ -342,7 +344,7 @@
 
                         <button type="submit"
                                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-uv-green px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#229348] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#28AD56] focus-visible:ring-offset-2">
-                            Enviar propuesta
+                            {{ $esCoordinadora ? 'Registrar acción' : 'Enviar propuesta' }}
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
@@ -356,7 +358,7 @@
 
                 {{-- Tarjeta 1 --}}
                 <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-[17px] font-bold text-gray-900">Antes de enviar</h2>
+                    <h2 class="text-[17px] font-bold text-gray-900">{{ $esCoordinadora ? 'Antes de registrar' : 'Antes de enviar' }}</h2>
 
                     <ul class="mt-4 space-y-4">
                         <li class="flex gap-3">
@@ -409,7 +411,7 @@
                         <li class="flex gap-3">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-[#1B7A40]" aria-hidden="true">2</span>
                             @if ($esCoordinadora)
-                                <p class="text-[12px] leading-relaxed text-gray-800">La propuesta queda aprobada directamente.</p>
+                                <p class="text-[12px] leading-relaxed text-gray-800">La acción queda aprobada directamente.</p>
                             @else
                                 <p class="text-[12px] leading-relaxed text-gray-800">La propuesta se registra como {{ \App\Enums\EstadoAccionEnum::PendienteDeRevision->etiqueta() }}.</p>
                             @endif

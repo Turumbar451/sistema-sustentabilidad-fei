@@ -38,16 +38,21 @@ class AccionSustentabilidadController
         return view('accion-sustentabilidad.detalle', ['accion' => $accionSustentabilidad]);
     }
 
-    public function mostrarFormularioRegistro(): View
+    public function mostrarFormularioRegistro(Request $request): View
     {
+        $esCoordinadora = $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad);
+
         return view('accion-sustentabilidad.registrar', [
             'ejesTrabajo' => EjeTrabajo::obtenerTodos(),
+            'esCoordinadora' => $esCoordinadora,
+            'fechaMinima' => $esCoordinadora ? null : today()->toDateString(),
         ]);
     }
 
     public function misPropuestas(Request $request): View
     {
         return view('accion-sustentabilidad.mis-propuestas', [
+            'esCoordinadora' => $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad),
             'acciones' => AccionSustentabilidad::paginarPropuestasDelSolicitante(
                 $request->user()->getKey(),
                 pagina: $request->integer('page', 1),
@@ -61,7 +66,10 @@ class AccionSustentabilidadController
 
         $accionSustentabilidad->cargarRelacionesDetallePropia();
 
-        return view('accion-sustentabilidad.detalle-propia', ['accion' => $accionSustentabilidad]);
+        return view('accion-sustentabilidad.detalle-propia', [
+            'accion' => $accionSustentabilidad,
+            'esCoordinadora' => $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad),
+        ]);
     }
 
     public function editar(Request $request, AccionSustentabilidad $accionSustentabilidad): View
@@ -73,6 +81,9 @@ class AccionSustentabilidadController
             'accion' => $accionSustentabilidad,
             'ejesTrabajo' => EjeTrabajo::obtenerTodos(),
             'ultimaEvaluacion' => $accionSustentabilidad->ultimaEvaluacion(),
+            'fechaMinima' => $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad)
+                ? null
+                : today()->toDateString(),
         ]);
     }
 
@@ -96,11 +107,13 @@ class AccionSustentabilidadController
             $request->user(),
         );
 
-        $ruta = $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad)
+        $esCoordinadora = $request->user()->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad);
+        $tipoRegistro = $esCoordinadora ? 'acción' : 'propuesta';
+        $ruta = $esCoordinadora
             ? 'acciones.consultar'
             : 'acciones.mis-propuestas';
 
         return to_route($ruta)
-            ->with('status', "La propuesta {$accion->folio} se registró como {$accion->estadoAccion->nombre->value}.");
+            ->with('status', "La {$tipoRegistro} {$accion->folio} se registró como {$accion->estadoAccion->nombre->value}.");
     }
 }

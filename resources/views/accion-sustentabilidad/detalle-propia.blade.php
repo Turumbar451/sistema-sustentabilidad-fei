@@ -1,7 +1,7 @@
-<x-layouts.app :title="$accion->nombre . ' | Mis propuestas | FEI Sustentabilidad'">
+<x-layouts.app :title="$accion->nombre . ' | ' . ($esCoordinadora ? 'Mis acciones' : 'Mis propuestas') . ' | FEI Sustentabilidad'">
     <div class="mx-auto flex max-w-5xl flex-col gap-6">
         <a href="{{ route('acciones.mis-propuestas') }}" class="inline-flex self-start rounded text-sm font-semibold text-uv-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
-            ← Volver a mis propuestas
+            ← Volver a mis {{ $esCoordinadora ? 'acciones' : 'propuestas' }}
         </a>
 
         <article class="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
@@ -22,7 +22,7 @@
             <div class="grid gap-8 p-6 sm:p-8 lg:grid-cols-3">
                 <div class="flex flex-col gap-8 lg:col-span-2">
                     <section class="flex flex-col gap-3" aria-labelledby="descripcion-titulo">
-                        <h2 id="descripcion-titulo" class="text-lg font-bold text-ink">Descripción de la propuesta</h2>
+                        <h2 id="descripcion-titulo" class="text-lg font-bold text-ink">Descripción de la {{ $esCoordinadora ? 'acción' : 'propuesta' }}</h2>
                         <p class="whitespace-pre-line text-sm leading-relaxed text-muted">{{ $accion->descripcion ?: 'No hay una descripción disponible.' }}</p>
                     </section>
 

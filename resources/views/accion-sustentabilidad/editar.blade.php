@@ -109,8 +109,11 @@
                 <div>
                     <label for="fechaInicio" class="mb-1.5 block text-sm font-semibold text-gray-700">Fecha de inicio (obligatorio)</label>
                     <input type="date" id="fechaInicio" name="fechaInicio" value="{{ old('fechaInicio', $accion->fechaInicio?->format('Y-m-d')) }}" required
-                           @error('fechaInicio') aria-invalid="true" aria-describedby="fechaInicio-error" @enderror
+                           @if ($fechaMinima) min="{{ $fechaMinima }}" @endif
+                           aria-describedby="fechaInicio-ayuda @error('fechaInicio') fechaInicio-error @enderror"
+                           @error('fechaInicio') aria-invalid="true" @enderror
                            class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-[#28AD56]/25">
+                    <p id="fechaInicio-ayuda" class="mt-1.5 text-xs text-muted">{{ $fechaMinima ? 'Selecciona hoy o una fecha posterior.' : 'Puedes registrar acciones con fechas pasadas.' }}</p>
                     @error('fechaInicio')
                         <p id="fechaInicio-error" class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                     @enderror
@@ -118,6 +121,7 @@
                 <div>
                     <label for="fechaTermino" class="mb-1.5 block text-sm font-semibold text-gray-700">Fecha de término (obligatorio)</label>
                     <input type="date" id="fechaTermino" name="fechaTermino" value="{{ old('fechaTermino', $accion->fechaTermino?->format('Y-m-d')) }}" required
+                           min="{{ max($fechaMinima ?? '', old('fechaInicio', $accion->fechaInicio?->format('Y-m-d') ?? '')) }}"
                            aria-describedby="fechaTermino-ayuda @error('fechaTermino') fechaTermino-error @enderror"
                            @error('fechaTermino') aria-invalid="true" @enderror
                            class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-[#28AD56]/25">

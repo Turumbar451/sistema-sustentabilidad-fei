@@ -1,21 +1,21 @@
-<x-layouts.app title="Mis propuestas | FEI Sustentabilidad">
+<x-layouts.app :title="($esCoordinadora ? 'Mis acciones' : 'Mis propuestas') . ' | FEI Sustentabilidad'">
     <div class="mx-auto flex max-w-7xl flex-col gap-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-col gap-2">
-                <h1 class="text-2xl font-bold text-uv-blue sm:text-3xl">Mis propuestas</h1>
-                <p class="text-sm text-muted">Consulta el estado y las observaciones de tus propuestas de sustentabilidad.</p>
+                <h1 class="text-2xl font-bold text-uv-blue sm:text-3xl">{{ $esCoordinadora ? 'Mis acciones' : 'Mis propuestas' }}</h1>
+                <p class="text-sm text-muted">Consulta el estado y las observaciones de tus {{ $esCoordinadora ? 'acciones' : 'propuestas' }} de sustentabilidad.</p>
             </div>
             <a href="{{ route('acciones.formulario-registro') }}" class="rounded-lg bg-uv-blue px-4 py-3 text-sm font-semibold text-white hover:bg-uv-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
-                Registrar propuesta
+                Registrar {{ $esCoordinadora ? 'acción' : 'propuesta' }}
             </a>
         </div>
 
         @if ($acciones->isEmpty())
-            <p class="rounded-xl border border-line bg-white p-6 text-sm text-muted">Aún no has registrado propuestas.</p>
+            <p class="rounded-xl border border-line bg-white p-6 text-sm text-muted">Aún no has registrado {{ $esCoordinadora ? 'acciones' : 'propuestas' }}.</p>
         @else
             <div class="overflow-x-auto rounded-xl border border-line bg-white shadow-sm">
                 <table class="w-full text-left text-sm">
-                    <caption class="sr-only">Propuestas registradas por ti y su estado actual</caption>
+                    <caption class="sr-only">{{ $esCoordinadora ? 'Acciones' : 'Propuestas' }} registradas por ti y su estado actual</caption>
                     <thead class="border-b border-line bg-uv-blue-soft text-uv-blue">
                         <tr>
                             <th scope="col" class="px-5 py-4 font-semibold">Folio</th>

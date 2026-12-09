@@ -29,13 +29,19 @@ class RegistrarAccionRequest extends FormRequest
      */
     public function rules(): array
     {
+        $esCoordinadora = $this->user()?->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad) ?? false;
+
         return [
             'nombre' => ['required', 'string', 'max:200'],
             'descripcion' => ['required', 'string', 'max:1200'],
             'idEjeTrabajo' => ['required', 'integer', Rule::exists(EjeTrabajo::class, 'idEjeTrabajo')],
             'modalidad' => ['required', 'string', Rule::in(['Presencial', 'Virtual', 'Híbrida'])],
             'formaTrabajo' => ['required', 'string', Rule::enum(FormaTrabajoEnum::class)],
-            'fechaInicio' => ['required', 'date_format:Y-m-d'],
+            'fechaInicio' => [
+                'required',
+                'date_format:Y-m-d',
+                Rule::when(! $esCoordinadora, ['after_or_equal:today']),
+            ],
             'fechaTermino' => ['required', 'date_format:Y-m-d', 'after_or_equal:fechaInicio'],
             'requerimientos' => ['nullable', 'string', 'max:600'],
             'evidencias' => ['nullable', 'array'],
@@ -46,11 +52,15 @@ class RegistrarAccionRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
+        $tipoRegistro = $this->user()?->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad)
+            ? 'acción'
+            : 'propuesta';
+
         return [
-            'nombre.required' => 'Escribe el nombre de la propuesta.',
+            'nombre.required' => "Escribe el nombre de la {$tipoRegistro}.",
             'nombre.string' => 'El nombre debe ser un texto.',
             'nombre.max' => 'El nombre no puede superar los 200 caracteres.',
-            'descripcion.required' => 'Describe la propuesta.',
+            'descripcion.required' => "Describe la {$tipoRegistro}.",
             'descripcion.string' => 'La descripción debe ser un texto.',
             'descripcion.max' => 'La descripción no puede superar los 1200 caracteres.',
             'idEjeTrabajo.required' => 'Selecciona un eje de trabajo.',
@@ -64,6 +74,7 @@ class RegistrarAccionRequest extends FormRequest
             'formaTrabajo.enum' => 'Selecciona Individual o Equipo conformado como forma de trabajo.',
             'fechaInicio.required' => 'Indica la fecha de inicio.',
             'fechaInicio.date_format' => 'La fecha de inicio debe tener el formato AAAA-MM-DD y ser válida.',
+            'fechaInicio.after_or_equal' => 'La fecha de inicio debe ser hoy o una fecha posterior.',
             'fechaTermino.required' => 'Indica la fecha de término.',
             'fechaTermino.date_format' => 'La fecha de término debe tener el formato AAAA-MM-DD y ser válida.',
             'fechaTermino.after_or_equal' => 'La fecha de término debe ser igual o posterior a la fecha de inicio.',

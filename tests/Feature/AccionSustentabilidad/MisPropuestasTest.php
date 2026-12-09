@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
-it('permite al solicitante consultar su listado y detalle privados con los roles autorizados', function (RolSistemaEnum $rol) {
+it('permite consultar el listado y detalle propios con textos según el rol', function (RolSistemaEnum $rol, string $titulo, string $descripcion, string $registro) {
     $usuario = UsuarioInstitucional::factory()->create();
     $usuario->asignarRol($rol);
     $eje = EjeTrabajo::factory()->create(['nombre' => 'Cuidado del agua']);
@@ -27,6 +27,8 @@ it('permite al solicitante consultar su listado y detalle privados con los roles
 
     $this->actingAs($usuario)->get(route('acciones.mis-propuestas'))
         ->assertOk()
+        ->assertSee($titulo)
+        ->assertSee($registro)
         ->assertSee($accion->folio)
         ->assertSee($accion->nombre)
         ->assertSee('Cuidado del agua')
@@ -36,15 +38,29 @@ it('permite al solicitante consultar su listado y detalle privados con los roles
 
     $this->get(route('acciones.mis-propuestas.detalle', $accion))
         ->assertOk()
+        ->assertSee($titulo)
+        ->assertSee($descripcion)
         ->assertSee($accion->folio)
         ->assertSee($accion->nombre)
         ->assertSee('Pendiente de revisión')
         ->assertSee(route('acciones.mis-propuestas'));
 })->with([
-    'estudiante' => [RolSistemaEnum::Estudiante],
-    'maestro' => [RolSistemaEnum::Maestro],
-    'coordinadora' => [RolSistemaEnum::CoordinadoraSustentabilidad],
+    'estudiante' => [RolSistemaEnum::Estudiante, 'Mis propuestas', 'Descripción de la propuesta', 'Registrar propuesta'],
+    'maestro' => [RolSistemaEnum::Maestro, 'Mis propuestas', 'Descripción de la propuesta', 'Registrar propuesta'],
+    'coordinadora' => [RolSistemaEnum::CoordinadoraSustentabilidad, 'Mis acciones', 'Descripción de la acción', 'Registrar acción'],
 ]);
+
+it('habla de acciones en el listado vacío de la Coordinadora', function () {
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+
+    $this->actingAs($usuario)->get(route('acciones.mis-propuestas'))
+        ->assertOk()
+        ->assertSee('Mis acciones')
+        ->assertSee('Registrar acción')
+        ->assertSee('Aún no has registrado acciones.')
+        ->assertDontSee('Mis propuestas')
+        ->assertDontSee('Registrar propuesta');
+});
 
 it('devuelve 403 a usuarios sin un rol autorizado aunque sean propietarios de la propuesta', function (?RolSistemaEnum $rol) {
     $usuario = UsuarioInstitucional::factory()->create();

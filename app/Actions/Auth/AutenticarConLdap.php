@@ -16,7 +16,6 @@ class AutenticarConLdap
             throw new RuntimeException('El acceso LDAP está deshabilitado.');
         }
 
-        // Una contraseña vacía puede producir un bind anónimo exitoso.
         if (trim($password) === '' || str_contains($password, "\0") || ! filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             return false;
         }
@@ -49,7 +48,6 @@ class AutenticarConLdap
         $conexion = null;
 
         try {
-            // PHP requiere configurar TLS globalmente antes de crear la conexión.
             if (! @ldap_set_option(null, LDAP_OPT_X_TLS_REQUIRE_CERT, LDAP_OPT_X_TLS_DEMAND)) {
                 throw new RuntimeException('No fue posible exigir la validación del certificado LDAP.');
             }
@@ -91,14 +89,12 @@ class AutenticarConLdap
 
             return $autenticado;
         } catch (Throwable) {
-            // No propagar mensajes ni trazas de la biblioteca LDAP con datos de acceso.
             throw new RuntimeException('El servicio LDAP no está disponible.');
         } finally {
             if ($conexion !== null && $conexion !== false) {
                 try {
                     @ldap_unbind($conexion);
                 } catch (Throwable) {
-                    // Un error al cerrar no debe ocultar el resultado de la autenticación.
                 }
             }
         }
