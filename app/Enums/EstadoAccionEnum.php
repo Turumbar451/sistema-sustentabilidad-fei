@@ -10,6 +10,7 @@ enum EstadoAccionEnum: string
     case CorreccionesSolicitadas = 'Correcciones solicitadas';
     case Aprobada = 'Aprobada';
     case Rechazada = 'Rechazada';
+    case Cancelada = 'Cancelada';
     case EnEjecucion = 'En ejecucion';
     case Finalizada = 'Finalizada';
 
@@ -20,6 +21,7 @@ enum EstadoAccionEnum: string
             self::CorreccionesSolicitadas => 'Correcciones solicitadas',
             self::Aprobada => 'Aprobada',
             self::Rechazada => 'Rechazada',
+            self::Cancelada => 'Cancelada',
             self::EnEjecucion => 'En ejecución',
             self::Finalizada => 'Finalizada',
         };

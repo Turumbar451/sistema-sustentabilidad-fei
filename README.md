@@ -158,6 +158,12 @@ Para aplicar el formato de PHP al archivo de prueba de cierre:
 php vendor/bin/pint tests/Feature/Iteracion1/FlujoCompletoSustentabilidadTest.php
 ```
 
+### Cancelación de propuestas
+
+Desde el detalle de «Mis propuestas», el estudiante o maestro propietario puede abrir «Cancelar propuesta» y confirmar la cancelación mientras esté en «Pendiente de revisión» o «Correcciones solicitadas». La propuesta pasa a «Cancelada» y conserva sus datos, evidencias e historial, con la fecha y el responsable de la cancelación. Ya no puede editarse, reenviarse, dictaminarse ni publicarse.
+
+El estado se incorpora al catálogo existente mediante el seeder de catálogos y también al cancelar por primera vez; no requiere migraciones ni ejecutar nuevamente los datos demo.
+
 ## Base de datos
 
 El esquema contiene nueve tablas del dominio: `UsuarioInstitucional`, `Rol`, `UsuarioRol`, `EjeTrabajo`, `EstadoAccion`, `AccionSustentabilidad`, `HistorialEstadoAccion`, `Evidencia` y `Participacion`. Laravel conserva además su tabla técnica `migrations`.

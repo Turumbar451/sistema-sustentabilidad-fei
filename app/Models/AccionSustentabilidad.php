@@ -334,6 +334,35 @@ class AccionSustentabilidad extends Model
         $this->refresh();
     }
 
+    public function cancelarPropuesta(UsuarioInstitucional $solicitante): void
+    {
+        DB::transaction(function () use ($solicitante): void {
+            $accion = static::query()->lockForUpdate()->findOrFail($this->getKey());
+
+            if (! $accion->puedeSerEditadaPor($solicitante)) {
+                throw new AuthorizationException('No puedes cancelar esta propuesta en su estado actual.');
+            }
+
+            $rol = $solicitante->tieneRol(RolSistemaEnum::Estudiante)
+                ? RolSistemaEnum::Estudiante
+                : RolSistemaEnum::Maestro;
+
+            TransicionEstadoAccion::validar(
+                $accion->estadoAccion->nombre,
+                EstadoAccionEnum::Cancelada,
+                $rol,
+            );
+
+            $accion->registrarCambioEstado(
+                EstadoAccion::idPara(EstadoAccionEnum::Cancelada),
+                $solicitante->getKey(),
+                'Propuesta cancelada por el solicitante.',
+            );
+        });
+
+        $this->refresh();
+    }
+
     public function dictaminar(
         EstadoAccionEnum $destino,
         UsuarioInstitucional $responsable,

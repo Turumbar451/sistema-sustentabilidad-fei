@@ -16,6 +16,14 @@
                     <a href="{{ route('acciones.editar', $accion) }}" class="inline-flex self-start rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-uv-blue shadow-sm hover:bg-uv-blue-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         {{ $accion->estadoAccion->nombre === \App\Enums\EstadoAccionEnum::CorreccionesSolicitadas ? 'Corregir y reenviar' : 'Editar propuesta' }}
                     </a>
+                    <details class="rounded-lg border border-white/40 p-4">
+                        <summary class="cursor-pointer rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Cancelar propuesta</summary>
+                        <p class="mt-3 text-sm text-white/90">La propuesta quedará cancelada y no podrá editarse ni enviarse nuevamente. Su información e historial se conservarán.</p>
+                        <form method="POST" action="{{ route('acciones.cancelar', $accion) }}" class="mt-4">
+                            @csrf
+                            <button type="submit" class="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-red-700 shadow-sm hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Confirmar cancelación</button>
+                        </form>
+                    </details>
                 @endif
             </div>
 

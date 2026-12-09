@@ -37,6 +37,10 @@ Route::middleware('rol:'.implode(',', [
     Route::put('/mis-propuestas/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'actualizar'])
         ->whereNumber('accionSustentabilidad')
         ->name('acciones.actualizar');
+
+    Route::post('/mis-propuestas/{accionSustentabilidad}/cancelar', [AccionSustentabilidadController::class, 'cancelar'])
+        ->whereNumber('accionSustentabilidad')
+        ->name('acciones.cancelar');
 });
 
 Route::get('/acciones/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'mostrarDetalle'])

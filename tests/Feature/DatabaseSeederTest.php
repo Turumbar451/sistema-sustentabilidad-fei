@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
-it('siembra los cuatro roles cinco ejes y seis estados DI-02 sin duplicarlos', function () {
+it('siembra los cuatro roles cinco ejes y siete estados sin duplicarlos', function () {
     $this->seed(CatalogosBaseSeeder::class);
 
     $this->seed(CatalogosBaseSeeder::class);
@@ -41,6 +41,7 @@ it('siembra los cuatro roles cinco ejes y seis estados DI-02 sin duplicarlos', f
             'Correcciones solicitadas',
             'Aprobada',
             'Rechazada',
+            'Cancelada',
             'En ejecucion',
             'Finalizada',
         ]);

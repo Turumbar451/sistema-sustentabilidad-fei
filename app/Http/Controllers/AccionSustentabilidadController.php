@@ -99,6 +99,14 @@ class AccionSustentabilidadController
             ->with('status', "La propuesta {$accionSustentabilidad->folio} se guardó y quedó pendiente de revisión.");
     }
 
+    public function cancelar(Request $request, AccionSustentabilidad $accionSustentabilidad): RedirectResponse
+    {
+        $accionSustentabilidad->cancelarPropuesta($request->user());
+
+        return to_route('acciones.mis-propuestas.detalle', $accionSustentabilidad)
+            ->with('status', "La propuesta {$accionSustentabilidad->folio} fue cancelada.");
+    }
+
     public function registrar(RegistrarAccionRequest $request, RegistrarPropuesta $registrarPropuesta): RedirectResponse
     {
         $accion = $registrarPropuesta->ejecutar(

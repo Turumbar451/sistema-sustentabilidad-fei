@@ -48,6 +48,10 @@ final class TransicionEstadoAccion
                 default => null,
             },
             EstadoAccionEnum::PendienteDeRevision => match ($destino) {
+                EstadoAccionEnum::Cancelada => [
+                    'roles' => [RolSistemaEnum::Estudiante, RolSistemaEnum::Maestro],
+                    'requiereMotivo' => false,
+                ],
                 EstadoAccionEnum::Aprobada,
                 EstadoAccionEnum::CorreccionesSolicitadas,
                 EstadoAccionEnum::Rechazada => [
@@ -57,7 +61,8 @@ final class TransicionEstadoAccion
                 default => null,
             },
             EstadoAccionEnum::CorreccionesSolicitadas => match ($destino) {
-                EstadoAccionEnum::PendienteDeRevision => [
+                EstadoAccionEnum::PendienteDeRevision,
+                EstadoAccionEnum::Cancelada => [
                     'roles' => [RolSistemaEnum::Estudiante, RolSistemaEnum::Maestro],
                     'requiereMotivo' => false,
                 ],
@@ -65,6 +70,7 @@ final class TransicionEstadoAccion
             },
             EstadoAccionEnum::Aprobada,
             EstadoAccionEnum::Rechazada,
+            EstadoAccionEnum::Cancelada,
             EstadoAccionEnum::EnEjecucion,
             EstadoAccionEnum::Finalizada => null,
         };
