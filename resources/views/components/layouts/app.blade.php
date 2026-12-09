@@ -66,26 +66,18 @@
                 @foreach ($enlaces as $enlace)
                     @continue(! $enlace['visible'])
                     <li>
-                        @if ($enlace['url'] !== null)
-                            <a href="{{ $enlace['url'] }}"
-                               @if ($enlace['activo']) aria-current="page" @endif
-                               @class([
-                                   'flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue',
-                                   'bg-uv-green-soft font-semibold text-uv-green-dark' => $enlace['activo'],
-                                   'font-medium text-muted hover:bg-canvas hover:text-uv-blue' => ! $enlace['activo'],
-                               ])>
-                        @else
-                            <span aria-disabled="true" class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-muted opacity-60">
-                        @endif
+                        <a href="{{ $enlace['url'] }}"
+                           @if ($enlace['activo']) aria-current="page" @endif
+                           @class([
+                               'flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue',
+                               'bg-uv-green-soft font-semibold text-uv-green-dark' => $enlace['activo'],
+                               'font-medium text-muted hover:bg-canvas hover:text-uv-blue' => ! $enlace['activo'],
+                           ])>
                             <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                                 <path d="{{ $enlace['icono'] }}" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                             <span>{{ $enlace['nombre'] }}</span>
-                        @if ($enlace['url'] !== null)
-                            </a>
-                        @else
-                            </span>
-                        @endif
+                        </a>
                     </li>
                 @endforeach
             </ul>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\EstadoAccionEnum;
 use App\Models\AccionSustentabilidad;
 use App\Models\EstadoAccion;
-use App\Models\Participacion;
 use App\Models\UsuarioInstitucional;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -64,7 +63,7 @@ it('conserva el estado anterior y no deja historial cuando falla la referencia d
 it('mantiene el historial y el último estado al cambiar desde dos instancias previamente cargadas', function () {
     $this->travelTo('2026-11-12 10:00:00');
     $primera = AccionSustentabilidad::factory()->pendienteDeRevision()->create();
-    $segunda = AccionSustentabilidad::buscarPorId($primera->idAccion);
+    $segunda = AccionSustentabilidad::query()->findOrFail($primera->idAccion);
     $idAprobada = EstadoAccion::idPara(EstadoAccionEnum::Aprobada);
     $idEnEjecucion = EstadoAccion::idPara(EstadoAccionEnum::EnEjecucion);
 
@@ -91,7 +90,7 @@ it('publica únicamente acciones aprobadas en ejecución o finalizadas', functio
     $base->correccionesSolicitadas()->create();
     $base->rechazada()->create();
 
-    $publicadas = AccionSustentabilidad::obtenerAccionesPublicadas();
+    $publicadas = AccionSustentabilidad::paginarAccionesPublicadas()->getCollection();
 
     expect($publicadas->modelKeys())->toEqualCanonicalizing([
         $aprobada->idAccion,
@@ -100,23 +99,20 @@ it('publica únicamente acciones aprobadas en ejecución o finalizadas', functio
     ]);
 });
 
-it('mantiene acotadas las consultas al crecer el catálogo y entrega sus relaciones y participaciones', function () {
+it('mantiene acotadas las consultas al crecer el catálogo y entrega las relaciones de las tarjetas', function () {
     $solicitante = UsuarioInstitucional::factory()->create();
     $base = AccionSustentabilidad::factory()->recycle($solicitante)->aprobada();
     $accion = $base->create();
-    Participacion::factory()->create(['idAccion' => $accion->idAccion]);
     $prevencionAnterior = Model::preventsLazyLoading();
     Model::preventLazyLoading();
     DB::enableQueryLog();
     $consultar = static function (): array {
         DB::flushQueryLog();
-        $acciones = AccionSustentabilidad::obtenerAccionesPublicadas();
+        $acciones = AccionSustentabilidad::paginarAccionesPublicadas()->getCollection();
 
         foreach ($acciones as $publicada) {
             $publicada->ejeTrabajo->nombre;
             $publicada->estadoAccion->nombre;
-            $publicada->solicitante->nombreCompleto;
-            $publicada->participaciones_count;
         }
 
         return [$acciones, count(DB::getQueryLog())];
@@ -129,7 +125,7 @@ it('mantiene acotadas las consultas al crecer el catálogo y entrega sus relacio
         DB::enableQueryLog();
         [$ampliadas, $consultasAmpliadas] = $consultar();
 
-        expect($iniciales->find($accion->idAccion)->participaciones_count)->toBe(1);
+        expect($iniciales->modelKeys())->toBe([$accion->getKey()]);
         expect($ampliadas)->toHaveCount(6);
         expect($consultasIniciales)->toBeLessThanOrEqual(4);
         expect($consultasAmpliadas)->toBe($consultasIniciales);

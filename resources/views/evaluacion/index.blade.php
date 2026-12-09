@@ -39,7 +39,7 @@
                                     <td class="whitespace-nowrap px-5 py-4 text-muted">{{ $accion->fechaRegistroFormateada ?? 'No disponible' }}</td>
                                     <td class="px-5 py-4">
                                         <a href="{{ route('evaluacion.propuestas.detalle', $accion) }}" class="inline-flex rounded font-semibold text-uv-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
-                                            Revisar<span class="sr-only"> propuesta {{ $accion->folio }}</span>
+                                            {{ $accion->estadoAccion?->nombre?->esEvaluable() ? 'Revisar' : 'Ver seguimiento' }}<span class="sr-only"> propuesta {{ $accion->folio }}</span>
                                         </a>
                                     </td>
                                 </tr>

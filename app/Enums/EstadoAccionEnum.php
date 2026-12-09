@@ -34,8 +34,7 @@ enum EstadoAccionEnum: string
 
     public function esEvaluable(): bool
     {
-        return $this === self::PendienteDeRevision
-            || $this === self::CorreccionesSolicitadas;
+        return $this === self::PendienteDeRevision;
     }
 
     public function esEditable(): bool

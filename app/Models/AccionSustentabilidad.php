@@ -13,7 +13,6 @@ use Database\Factories\AccionSustentabilidadFactory;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\HasBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -139,12 +138,6 @@ class AccionSustentabilidad extends Model
         return $this->hasMany(Evidencia::class, 'idAccion', 'idAccion');
     }
 
-    /** @return Collection<int, self> */
-    public static function obtenerAccionesPublicadas(): Collection
-    {
-        return static::query()->paraCatalogo()->get();
-    }
-
     /** @return LengthAwarePaginator<int, self> */
     public static function paginarAccionesPublicadas(
         int $porPagina = 9,
@@ -185,11 +178,6 @@ class AccionSustentabilidad extends Model
         int $pagina = 1,
     ): LengthAwarePaginator {
         return static::query()->paraEvaluacion()->paginate($porPagina, ['*'], 'page', $pagina);
-    }
-
-    public static function buscarPorId(int $idAccion): ?self
-    {
-        return static::query()->find($idAccion);
     }
 
     public function esVisibleEnCatalogo(): bool

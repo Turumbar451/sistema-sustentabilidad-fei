@@ -47,10 +47,11 @@ it('aprueba una propuesta, registra el historial y la publica para visitantes y 
         'fechaCambio' => now()->toDateTimeString(),
         'motivo' => $motivo,
     ]);
-    $this->get(route('evaluacion.propuestas.detalle', $accion))
+    $detalle = $this->get(route('evaluacion.propuestas.detalle', $accion))
         ->assertOk()
         ->assertSeeInOrder(['Historial de estados', 'Pendiente de revisión', 'Aprobada', $motivo])
         ->assertSee($coordinadora->nombreCompleto);
+    expect(substr_count($detalle->getContent(), 'Dictamen registrado. Estado de la propuesta: Aprobada.'))->toBe(1);
 
     auth()->logout();
     $this->assertGuest();
@@ -96,27 +97,26 @@ it('registra solicitudes de correcciones y rechazos con su motivo sin publicarlo
     'rechazar' => EstadoAccionEnum::Rechazada,
 ]);
 
-it('permite dictaminar propuestas que tienen correcciones solicitadas', function (EstadoAccionEnum $destino): void {
-    EstadoAccion::query()->firstOrCreate(['nombre' => $destino->value]);
+it('impide dictaminar mientras el solicitante no reenvía sus correcciones', function (EstadoAccionEnum $destino): void {
+    EstadoAccion::asegurar($destino);
     $coordinadora = UsuarioInstitucional::factory()->coordinadora()->create();
-    $accion = AccionSustentabilidad::factory()->correccionesSolicitadas()->create();
+    $accion = AccionSustentabilidad::factory()->pendienteDeRevision()->create();
+    EstadoAccion::asegurar(EstadoAccionEnum::CorreccionesSolicitadas);
+    $accion->dictaminar(EstadoAccionEnum::CorreccionesSolicitadas, $coordinadora, 'Detalla las actividades propuestas.');
+    $datosOriginales = $accion->getAttributes();
+    $historialOriginal = $accion->historialEstados()->get()->map->getAttributes()->all();
 
     $this->actingAs($coordinadora)
+        ->from(route('evaluacion.propuestas.detalle', $accion))
         ->post(route('evaluacion.propuestas.dictaminar', $accion), [
             'estado' => $destino->value,
             'motivo' => 'Resultado de la revisión del expediente.',
         ])
         ->assertRedirectToRoute('evaluacion.propuestas.detalle', $accion)
-        ->assertSessionHas('status');
+        ->assertSessionHasErrors(['estado' => 'La transición de estado no está permitida.']);
 
-    $accion->refresh();
-    expect($accion->estadoAccion->nombre)->toBe($destino);
-    $this->assertDatabaseHas(HistorialEstadoAccion::class, [
-        'idAccion' => $accion->getKey(),
-        'idEstadoAccion' => $accion->idEstadoAccion,
-        'idUsuarioResponsable' => $coordinadora->getKey(),
-        'motivo' => 'Resultado de la revisión del expediente.',
-    ]);
+    expect($accion->refresh()->getAttributes())->toBe($datosOriginales);
+    expect($accion->historialEstados()->get()->map->getAttributes()->all())->toBe($historialOriginal);
 })->with([
     'aprobar' => EstadoAccionEnum::Aprobada,
     'pedir nuevas correcciones' => EstadoAccionEnum::CorreccionesSolicitadas,
@@ -261,24 +261,27 @@ it('valida el rol también cuando el dictamen se ejecuta directamente en el domi
     $this->assertDatabaseCount(HistorialEstadoAccion::class, 0);
 });
 
-it('consulta el estado persistido antes de dictaminar una instancia desactualizada', function (): void {
-    EstadoAccion::query()->firstOrCreate(['nombre' => EstadoAccionEnum::Aprobada->value]);
+it('consulta el estado persistido antes de dictaminar una instancia desactualizada', function (EstadoAccionEnum $primerDictamen): void {
+    EstadoAccion::asegurar($primerDictamen);
     $coordinadora = UsuarioInstitucional::factory()->coordinadora()->create();
     $accion = AccionSustentabilidad::factory()->pendienteDeRevision()->create();
     $otraInstancia = AccionSustentabilidad::query()->findOrFail($accion->getKey());
-    $otraInstancia->dictaminar(EstadoAccionEnum::Aprobada, $coordinadora, 'Primera revisión aprobada.');
+    $otraInstancia->dictaminar($primerDictamen, $coordinadora, 'Primer dictamen registrado.');
     $numeroDeCambios = $accion->historialEstados()->count();
 
     expect(fn () => $accion->dictaminar(EstadoAccionEnum::Rechazada, $coordinadora, 'Revisión desactualizada.'))
         ->toThrow(DomainException::class);
 
-    expect($accion->fresh()->estadoAccion->nombre)->toBe(EstadoAccionEnum::Aprobada);
+    expect($accion->fresh()->estadoAccion->nombre)->toBe($primerDictamen);
     $this->assertDatabaseCount(HistorialEstadoAccion::class, $numeroDeCambios);
     $this->assertDatabaseMissing(HistorialEstadoAccion::class, [
         'idAccion' => $accion->getKey(),
         'motivo' => 'Revisión desactualizada.',
     ]);
-});
+})->with([
+    'ya aprobada' => EstadoAccionEnum::Aprobada,
+    'en espera de correcciones' => EstadoAccionEnum::CorreccionesSolicitadas,
+]);
 
 it('rechaza un motivo que no es texto sin alterar la propuesta ni su historial', function (): void {
     $coordinadora = UsuarioInstitucional::factory()->coordinadora()->create();

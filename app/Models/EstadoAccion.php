@@ -35,15 +35,6 @@ class EstadoAccion extends Model
         );
     }
 
-    public function historiales(): HasMany
-    {
-        return $this->hasMany(
-            HistorialEstadoAccion::class,
-            'idEstadoAccion',
-            'idEstadoAccion',
-        );
-    }
-
     public static function asegurar(EstadoAccionEnum $estado): self
     {
         return static::query()->firstOrCreate(['nombre' => $estado->value]);

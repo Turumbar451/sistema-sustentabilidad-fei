@@ -15,7 +15,11 @@ class AccionSustentabilidadBuilder extends Builder
 {
     public function delSolicitante(int $idUsuario): static
     {
-        return $this->where('idUsuarioSolicitante', self::idPositivo($idUsuario));
+        if ($idUsuario < 1) {
+            throw new InvalidArgumentException('Los identificadores deben ser enteros positivos.');
+        }
+
+        return $this->where('idUsuarioSolicitante', $idUsuario);
     }
 
     public function publicadas(): static
@@ -82,26 +86,8 @@ class AccionSustentabilidadBuilder extends Builder
             ->with([
                 'ejeTrabajo:idEjeTrabajo,nombre',
                 'estadoAccion:idEstadoAccion,nombre',
-                'solicitante:idUsuario,nombreCompleto',
             ])
-            ->withCount('participaciones')
             ->orderByDesc('fechaRegistro')
             ->orderByDesc('idAccion');
-    }
-
-    private static function idPositivo(mixed $valor): int
-    {
-        if ((! is_int($valor) && ! is_string($valor))
-            || filter_var(
-                $valor,
-                FILTER_VALIDATE_INT,
-                ['options' => ['min_range' => 1]],
-            ) === false) {
-            throw new InvalidArgumentException(
-                'Los identificadores deben ser enteros positivos.',
-            );
-        }
-
-        return (int) $valor;
     }
 }

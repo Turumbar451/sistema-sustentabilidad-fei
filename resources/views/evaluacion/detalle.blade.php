@@ -4,10 +4,6 @@
             ← Volver a la bandeja de propuestas
         </a>
 
-        @if (session('status'))
-            <p role="status" class="rounded-xl border border-uv-green bg-uv-blue-soft p-4 text-sm font-semibold text-uv-blue">{{ session('status') }}</p>
-        @endif
-
         @if ($errors->any())
             <div role="alert" class="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
                 <p class="font-semibold">No se pudo guardar el dictamen.</p>
@@ -147,6 +143,11 @@
 
                     <button type="submit" class="inline-flex self-start rounded-lg bg-uv-blue px-5 py-3 text-sm font-semibold text-white hover:bg-uv-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">Guardar dictamen</button>
                 </form>
+            </section>
+        @elseif ($accion->estadoAccion?->nombre === \App\Enums\EstadoAccionEnum::CorreccionesSolicitadas)
+            <section class="flex flex-col gap-3 rounded-2xl border border-line bg-uv-blue-soft p-6 sm:p-8" aria-labelledby="espera-correcciones-titulo">
+                <h2 id="espera-correcciones-titulo" class="text-lg font-bold text-uv-blue">En espera de correcciones</h2>
+                <p class="text-sm leading-relaxed text-muted">El solicitante debe corregir y reenviar la propuesta antes de que puedas emitir un nuevo dictamen.</p>
             </section>
         @endif
 

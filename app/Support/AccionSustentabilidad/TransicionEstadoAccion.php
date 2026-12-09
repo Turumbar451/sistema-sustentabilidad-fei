@@ -57,12 +57,6 @@ final class TransicionEstadoAccion
                 default => null,
             },
             EstadoAccionEnum::CorreccionesSolicitadas => match ($destino) {
-                EstadoAccionEnum::Aprobada,
-                EstadoAccionEnum::CorreccionesSolicitadas,
-                EstadoAccionEnum::Rechazada => [
-                    'roles' => [RolSistemaEnum::CoordinadoraSustentabilidad],
-                    'requiereMotivo' => true,
-                ],
                 EstadoAccionEnum::PendienteDeRevision => [
                     'roles' => [RolSistemaEnum::Estudiante, RolSistemaEnum::Maestro],
                     'requiereMotivo' => false,

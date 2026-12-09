@@ -199,6 +199,11 @@ it('publica la propuesta solo después de registrar corregir reenviar y aprobar 
     $historialPrevio = $accion->historialEstados()->get()->map->getAttributes()->all();
     expect($historialPrevio)->toHaveCount(2);
 
+    $this->get(route('evaluacion.propuestas.detalle', $accion))
+        ->assertOk()
+        ->assertSee('En espera de correcciones')
+        ->assertDontSee('name="estado"', false);
+
     cerrarSesionLocalIteracion1($this);
     $this->get(route('acciones.consultar'))->assertOk()->assertDontSee($accion->nombre);
     $this->get(route('acciones.detalle', $accion))->assertNotFound();
@@ -249,7 +254,9 @@ it('publica la propuesta solo después de registrar corregir reenviar y aprobar 
     $this->get(route('evaluacion.propuestas.index'))
         ->assertOk()->assertSee($accion->nombre)->assertSee('Pendiente de revisión');
     $this->get(route('evaluacion.propuestas.detalle', $accion))
-        ->assertOk()->assertSee($datosCorregidos['descripcion'])->assertSee($motivoCorreccion);
+        ->assertOk()->assertSee($datosCorregidos['descripcion'])->assertSee($motivoCorreccion)
+        ->assertSee('name="estado"', false)
+        ->assertDontSee('En espera de correcciones');
     $historialAntesDeAprobar = $accion->historialEstados()->get()->map->getAttributes()->all();
 
     $this->travel(1)->minutes();

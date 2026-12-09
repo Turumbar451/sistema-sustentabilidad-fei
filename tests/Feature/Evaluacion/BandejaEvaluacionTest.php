@@ -154,6 +154,10 @@ it('permite a la coordinadora revisar los datos completos y el historial cronolÃ
         ->assertSeeInOrder(['Registro institucional inicial.', 'Completar las medidas de accesibilidad.'])
         ->assertSee('href="'.Storage::disk('public')->url($evidencia->ubicacionArchivo).'"', false)
         ->assertSee($accion->descripcion)
+        ->assertSee('En espera de correcciones')
+        ->assertSee('El solicitante debe corregir y reenviar la propuesta antes de que puedas emitir un nuevo dictamen.')
+        ->assertDontSee('name="estado"', false)
+        ->assertDontSee('name="motivo"', false)
         ->assertDontSee('<script>alert("propuesta")</script>', false);
 });
 

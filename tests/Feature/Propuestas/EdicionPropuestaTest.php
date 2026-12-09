@@ -135,6 +135,7 @@ it('reenvía las correcciones a revisión sin alterar dictámenes anteriores y a
         ->for($solicitante, 'solicitante')->create();
     EstadoAccion::asegurar(EstadoAccionEnum::CorreccionesSolicitadas);
     $accion->dictaminar(EstadoAccionEnum::CorreccionesSolicitadas, $coordinadora, 'Detalla los recursos necesarios.');
+    $accion->actualizarPropuesta(datosEdicionPropuesta($accion), [], $solicitante);
     $observaciones = 'Ajusta el cronograma <script>alert("evaluación")</script>.';
     $accion->dictaminar(EstadoAccionEnum::CorreccionesSolicitadas, $coordinadora, $observaciones);
     $historialPrevio = $accion->historialEstados()->get()->map->getAttributes()->all();

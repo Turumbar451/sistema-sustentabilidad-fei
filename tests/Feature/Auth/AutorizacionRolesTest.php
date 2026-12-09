@@ -214,7 +214,7 @@ it('muestra en el menu solo las opciones permitidas para el perfil', function (?
     expect($menu->getAttribute('aria-label'))->not->toContain('Coordinadora');
 
     $opciones = [];
-    foreach ($xpath->query('.//a | .//*[@aria-disabled="true"]', $menu) as $opcion) {
+    foreach ($xpath->query('.//a', $menu) as $opcion) {
         $opciones[] = trim($opcion->textContent);
     }
     sort($opciones);
@@ -225,9 +225,7 @@ it('muestra en el menu solo las opciones permitidas para el perfil', function (?
     expect($catalogo->length)->toBe(1);
     expect($catalogo->item(0)->getAttribute('href'))->toBe(route('acciones.consultar'));
 
-    foreach ($xpath->query('.//*[@aria-disabled="true"]', $menu) as $opcion) {
-        expect($opcion->hasAttribute('href'))->toBeFalse();
-    }
+    expect($xpath->query('.//*[@aria-disabled="true"]', $menu)->length)->toBe(0);
 
     foreach ($xpath->query('.//a', $menu) as $enlace) {
         expect($enlace->getAttribute('href'))->toBeIn([
