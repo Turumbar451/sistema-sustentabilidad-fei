@@ -50,7 +50,7 @@
                     <span class="block text-[13px] font-semibold text-gray-600">{{ $esCoordinadora ? 'Aprobación y publicación' : 'Registro para evaluación' }}</span>
                     <span class="block text-[11px] text-gray-500">
                         @if ($esCoordinadora)
-                            Tu acción queda aprobada directamente y se publica en el catálogo.
+                            Tu acción se publica en el catálogo con el estado inicial que selecciones.
                         @else
                             Tu propuesta queda {{ \App\Enums\EstadoAccionEnum::PendienteDeRevision->etiqueta() }} para evaluación de la Coordinadora antes de publicarse.
                         @endif
@@ -294,6 +294,38 @@
                             @enderror
                         </div>
 
+                        @if ($esCoordinadora)
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <div>
+                                    <label for="estadoInicial" class="mb-1.5 block text-[13px] font-semibold text-gray-700">Estado inicial <span class="text-[11px] font-normal text-gray-500">(opcional)</span></label>
+                                    <select id="estadoInicial" name="estadoInicial"
+                                            aria-describedby="estadoInicial-ayuda @error('estadoInicial') estadoInicial-error @enderror"
+                                            @error('estadoInicial') aria-invalid="true" @enderror
+                                            class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-uv-green/25">
+                                        <option value="{{ \App\Enums\EstadoAccionEnum::Aprobada->value }}" @selected(old('estadoInicial', \App\Enums\EstadoAccionEnum::Aprobada->value) === \App\Enums\EstadoAccionEnum::Aprobada->value)>Aprobada</option>
+                                        <option value="{{ \App\Enums\EstadoAccionEnum::Finalizada->value }}" @selected(old('estadoInicial') === \App\Enums\EstadoAccionEnum::Finalizada->value)>Finalizada (Realizada)</option>
+                                    </select>
+                                    <p id="estadoInicial-ayuda" class="mt-1.5 text-[11px] text-gray-500">Elige Finalizada si la actividad ya se realizó. El valor predeterminado es Aprobada.</p>
+                                    @error('estadoInicial')
+                                        <p id="estadoInicial-error" class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div>
+                                    <label for="numeroParticipantes" class="mb-1.5 block text-[13px] font-semibold text-gray-700">Total de asistentes <span class="text-[11px] font-normal text-gray-500">(opcional)</span></label>
+                                    <input id="numeroParticipantes" name="numeroParticipantes" type="number" min="0" max="4294967295" step="1"
+                                           value="{{ is_scalar(old('numeroParticipantes')) ? old('numeroParticipantes') : '' }}"
+                                           aria-describedby="numeroParticipantes-ayuda @error('numeroParticipantes') numeroParticipantes-error @enderror"
+                                           @error('numeroParticipantes') aria-invalid="true" @enderror
+                                           class="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs focus:border-uv-green focus:outline-none focus:ring-2 focus:ring-uv-green/25">
+                                    <p id="numeroParticipantes-ayuda" class="mt-1.5 text-[11px] text-gray-500">Personas que asistieron a la actividad. No establece un cupo ni aumenta con las inscripciones en línea. Déjalo vacío si todavía no conoces el total.</p>
+                                    @error('numeroParticipantes')
+                                        <p id="numeroParticipantes-error" class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <x-accion-sustentabilidad.campos-evidencias id="registro-evidencias" />
+                        @else
                         {{-- Evidencias --}}
                         <div>
                             <span class="mb-1.5 block text-[13px] font-semibold text-gray-700">
@@ -330,6 +362,7 @@
                                 <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
+                        @endif
                     </div>
 
                     {{-- Botones --}}
@@ -411,7 +444,7 @@
                         <li class="flex gap-3">
                             <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-[#1B7A40]" aria-hidden="true">2</span>
                             @if ($esCoordinadora)
-                                <p class="text-[12px] leading-relaxed text-gray-800">La acción queda aprobada directamente.</p>
+                                <p class="text-[12px] leading-relaxed text-gray-800">La acción se registra como Aprobada o Finalizada (Realizada), según tu selección.</p>
                             @else
                                 <p class="text-[12px] leading-relaxed text-gray-800">La propuesta se registra como {{ \App\Enums\EstadoAccionEnum::PendienteDeRevision->etiqueta() }}.</p>
                             @endif

@@ -93,8 +93,8 @@ it('presenta el registro como una acción y explica su publicación directa a la
         ->assertSee('Registrar acción')
         ->assertSee('Mis acciones')
         ->assertSee('Aprobación y publicación')
-        ->assertSee('Tu acción queda aprobada directamente y se publica en el catálogo.')
-        ->assertSee('La acción queda aprobada directamente.')
+        ->assertSee('Tu acción se publica en el catálogo con el estado inicial que selecciones.')
+        ->assertSee('La acción se registra como Aprobada o Finalizada (Realizada), según tu selección.')
         ->assertSee('La acción de sustentabilidad se publica en el catálogo público.')
         ->assertDontSee('Nueva propuesta')
         ->assertDontSee('Enviar propuesta')
@@ -102,6 +102,54 @@ it('presenta el registro como una acción y explica su publicación directa a la
         ->assertDontSee('Registro para evaluación')
         ->assertDontSee('Pendiente de revisión')
         ->assertDontSee('La Coordinadora evalúa la propuesta antes de publicarla en el catálogo público.');
+});
+
+it('muestra los campos CU06 solo para la coordinadora con Aprobada seleccionada por defecto', function (RolSistemaEnum $rol, bool $esCoordinadora) {
+    $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
+
+    $respuesta = $this->actingAs($usuario)->get(route('acciones.formulario-registro'))->assertOk();
+
+    if ($esCoordinadora) {
+        $respuesta->assertSee('name="estadoInicial"', false)
+            ->assertSee('name="numeroParticipantes"', false)
+            ->assertSee('Finalizada (Realizada)')
+            ->assertSee('data-campos-evidencias', false);
+        $documento = new DOMDocument;
+        $documento->loadHTML('<?xml encoding="UTF-8">'.$respuesta->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($documento);
+        expect($xpath->evaluate('string(//select[@name="estadoInicial"]/option[@selected]/@value)'))->toBe('Aprobada');
+        expect($documento->getElementById('numeroParticipantes')->getAttribute('min'))->toBe('0');
+        expect($documento->getElementById('numeroParticipantes')->hasAttribute('required'))->toBeFalse();
+    } else {
+        $respuesta->assertDontSee('name="estadoInicial"', false)
+            ->assertDontSee('name="numeroParticipantes"', false)
+            ->assertDontSee('data-campos-evidencias', false)
+            ->assertSee('id="evidencias"', false);
+    }
+})->with([
+    'coordinadora' => [RolSistemaEnum::CoordinadoraSustentabilidad, true],
+    'estudiante' => [RolSistemaEnum::Estudiante, false],
+    'maestro' => [RolSistemaEnum::Maestro, false],
+]);
+
+it('conserva el estado elegido y vuelve a mostrar el formulario ante un total con formato inválido', function () {
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $eje = EjeTrabajo::factory()->create();
+    $formulario = route('acciones.formulario-registro');
+
+    $respuesta = $this->actingAs($usuario)->from($formulario)->post(route('acciones.registrar'), [
+        ...datosRegistroDeAccion($eje),
+        'estadoInicial' => EstadoAccionEnum::Finalizada->value,
+        'numeroParticipantes' => ['incorrecto'],
+    ])->assertRedirect($formulario)->assertSessionHasErrors('numeroParticipantes');
+
+    $formularioRespuesta = $this->withCookie(config('session.cookie'), $respuesta->getCookie(config('session.cookie'))->getValue())
+        ->get($formulario)->assertOk()->assertSee('El número de participantes debe ser un entero.');
+    $documento = new DOMDocument;
+    $documento->loadHTML('<?xml encoding="UTF-8">'.$formularioRespuesta->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($documento);
+    expect($xpath->evaluate('string(//select[@name="estadoInicial"]/option[@selected]/@value)'))->toBe('Finalizada');
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
 });
 
 it('rechaza el registro sin usuario fuera de local y no guarda datos ni archivos', function () {

@@ -46,3 +46,8 @@ Route::middleware('rol:'.implode(',', [
 Route::get('/acciones/{accionSustentabilidad}', [AccionSustentabilidadController::class, 'mostrarDetalle'])
     ->whereNumber('accionSustentabilidad')
     ->name('acciones.detalle');
+
+Route::post('/acciones/{accionSustentabilidad}/evidencias', [AccionSustentabilidadController::class, 'incorporarEvidencias'])
+    ->middleware('rol:'.RolSistemaEnum::CoordinadoraSustentabilidad->value)
+    ->whereNumber('accionSustentabilidad')
+    ->name('acciones.incorporar-evidencias');

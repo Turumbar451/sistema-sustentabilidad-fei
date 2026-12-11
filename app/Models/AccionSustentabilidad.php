@@ -195,6 +195,7 @@ class AccionSustentabilidad extends Model
             'ejeTrabajo:idEjeTrabajo,nombre',
             'estadoAccion:idEstadoAccion,nombre',
             'solicitante:idUsuario,nombreCompleto',
+            'evidencias',
         ])->loadCount('participaciones');
 
         return $this;
@@ -209,7 +210,7 @@ class AccionSustentabilidad extends Model
             'evidencias',
             'historialEstados.estadoAccion:idEstadoAccion,nombre',
             'historialEstados.usuarioResponsable:idUsuario,nombreCompleto',
-        ]);
+        ])->loadCount('participaciones');
 
         return $this;
     }
@@ -223,7 +224,7 @@ class AccionSustentabilidad extends Model
             'evidencias',
             'historialEstados.estadoAccion:idEstadoAccion,nombre',
             'historialEstados.usuarioResponsable:idUsuario,nombreCompleto',
-        ]);
+        ])->loadCount('participaciones');
 
         return $this;
     }

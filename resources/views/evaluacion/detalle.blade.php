@@ -70,6 +70,9 @@
                                         <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($evidencia->ubicacionArchivo) }}" class="inline-flex rounded font-semibold text-uv-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uv-blue">
                                             {{ $evidencia->nombreArchivo }}
                                         </a>
+                                        @if ($evidencia->descripcion !== null && $evidencia->descripcion !== '')
+                                            <p class="mt-1 whitespace-pre-line leading-relaxed text-muted">{{ $evidencia->descripcion }}</p>
+                                        @endif
                                     </li>
                                 @endforeach
                             </ul>
@@ -103,6 +106,16 @@
                         <div>
                             <dt class="text-xs font-semibold text-muted">Fecha de registro</dt>
                             <dd class="mt-1 font-semibold">{{ $accion->fechaRegistroFormateada ?? 'No disponible' }}</dd>
+                        </div>
+                        @if ($accion->numeroParticipantes !== null)
+                            <div>
+                                <dt class="text-xs font-semibold text-muted">Total de asistentes</dt>
+                                <dd class="mt-1 font-semibold">{{ $accion->numeroParticipantes }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt class="text-xs font-semibold text-muted">Participantes inscritos</dt>
+                            <dd class="mt-1 font-semibold">{{ $accion->participaciones_count }}</dd>
                         </div>
                     </dl>
                 </section>

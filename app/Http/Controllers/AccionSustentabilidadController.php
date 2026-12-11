@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\AccionSustentabilidad\IncorporarEvidencias;
 use App\Actions\AccionSustentabilidad\RegistrarPropuesta;
 use App\Enums\RolSistemaEnum;
 use App\Http\Requests\AccionSustentabilidad\ActualizarPropuestaRequest;
+use App\Http\Requests\AccionSustentabilidad\IncorporarEvidenciasRequest;
 use App\Http\Requests\AccionSustentabilidad\RegistrarAccionRequest;
 use App\Models\AccionSustentabilidad;
 use App\Models\EjeTrabajo;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AccionSustentabilidadController
 {
@@ -29,13 +33,16 @@ class AccionSustentabilidadController
         ]);
     }
 
-    public function mostrarDetalle(AccionSustentabilidad $accionSustentabilidad): View
+    public function mostrarDetalle(Request $request, AccionSustentabilidad $accionSustentabilidad): View
     {
         abort_unless($accionSustentabilidad->esVisibleEnCatalogo(), 404);
 
         $accionSustentabilidad->cargarRelacionesConsulta();
 
-        return view('accion-sustentabilidad.detalle', ['accion' => $accionSustentabilidad]);
+        return view('accion-sustentabilidad.detalle', [
+            'accion' => $accionSustentabilidad,
+            'esCoordinadora' => $request->user()?->tieneRol(RolSistemaEnum::CoordinadoraSustentabilidad) ?? false,
+        ]);
     }
 
     public function mostrarFormularioRegistro(Request $request): View
@@ -105,6 +112,26 @@ class AccionSustentabilidadController
 
         return to_route('acciones.mis-propuestas.detalle', $accionSustentabilidad)
             ->with('status', "La propuesta {$accionSustentabilidad->folio} fue cancelada.");
+    }
+
+    public function incorporarEvidencias(
+        IncorporarEvidenciasRequest $request,
+        AccionSustentabilidad $accionSustentabilidad,
+        IncorporarEvidencias $incorporarEvidencias,
+    ): RedirectResponse {
+        try {
+            $accion = $incorporarEvidencias->ejecutar(
+                $accionSustentabilidad,
+                $request->file('evidencias', []),
+                $request->user(),
+                $request->safe()->except('evidencias'),
+            );
+        } catch (DomainException $exception) {
+            throw ValidationException::withMessages(['evidencias' => $exception->getMessage()]);
+        }
+
+        return to_route('acciones.detalle', $accion)
+            ->with('status', "Las evidencias de la acción {$accion->folio} se guardaron y su estado cambió a Finalizada.");
     }
 
     public function registrar(RegistrarAccionRequest $request, RegistrarPropuesta $registrarPropuesta): RedirectResponse
