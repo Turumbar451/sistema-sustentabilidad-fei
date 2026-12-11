@@ -12,6 +12,7 @@ enum EstadoAccionEnum: string
     case Rechazada = 'Rechazada';
     case Cancelada = 'Cancelada';
     case EnEjecucion = 'En ejecucion';
+    /** Equivale al estado «Realizada» del documento de tesis. */
     case Finalizada = 'Finalizada';
 
     public function etiqueta(): string

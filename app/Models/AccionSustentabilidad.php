@@ -56,6 +56,7 @@ class AccionSustentabilidad extends Model
         'fechaInicio',
         'fechaTermino',
         'requerimientos',
+        'numeroParticipantes',
         'idEjeTrabajo',
         'idUsuarioSolicitante',
         'idEstadoAccion',
@@ -68,6 +69,7 @@ class AccionSustentabilidad extends Model
             'fechaRegistro' => 'immutable_datetime',
             'fechaInicio' => 'immutable_date',
             'fechaTermino' => 'immutable_date',
+            'numeroParticipantes' => 'integer',
         ];
     }
 
@@ -374,6 +376,11 @@ class AccionSustentabilidad extends Model
 
         DB::transaction(function () use ($destino, $responsable, $motivo): void {
             $accion = static::query()->lockForUpdate()->findOrFail($this->getKey());
+
+            // El cierre con evidencias pertenece a CU-06, no al dictamen de CU-03.
+            if (! $accion->estadoAccion->nombre->esEvaluable()) {
+                throw new DomainException('La transición de estado no está permitida.');
+            }
 
             TransicionEstadoAccion::validar(
                 $accion->estadoAccion->nombre,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\AccionSustentabilidad;
 
+use App\Enums\EstadoAccionEnum;
 use App\Enums\FormaTrabajoEnum;
 use App\Enums\RolSistemaEnum;
 use App\Models\EjeTrabajo;
@@ -44,8 +45,20 @@ class RegistrarAccionRequest extends FormRequest
             ],
             'fechaTermino' => ['required', 'date_format:Y-m-d', 'after_or_equal:fechaInicio'],
             'requerimientos' => ['nullable', 'string', 'max:600'],
+            'numeroParticipantes' => [Rule::excludeIf(! $esCoordinadora), 'nullable', 'integer', 'min:0', 'max:4294967295'],
+            'estadoInicial' => [
+                Rule::excludeIf(! $esCoordinadora),
+                'sometimes',
+                'required',
+                Rule::enum(EstadoAccionEnum::class)->only([
+                    EstadoAccionEnum::Aprobada,
+                    EstadoAccionEnum::Finalizada,
+                ]),
+            ],
             'evidencias' => ['nullable', 'array'],
             'evidencias.*' => ['required', 'file', 'mimes:pdf,jpg,png', 'max:5120'],
+            'descripcionesEvidencias' => ['nullable', 'array'],
+            'descripcionesEvidencias.*' => ['nullable', 'string', 'max:1200'],
         ];
     }
 
@@ -80,11 +93,19 @@ class RegistrarAccionRequest extends FormRequest
             'fechaTermino.after_or_equal' => 'La fecha de término debe ser igual o posterior a la fecha de inicio.',
             'requerimientos.string' => 'Los requerimientos deben ser un texto.',
             'requerimientos.max' => 'Los requerimientos no pueden superar los 600 caracteres.',
+            'numeroParticipantes.integer' => 'El número de participantes debe ser un entero.',
+            'numeroParticipantes.min' => 'El número de participantes debe ser mayor o igual a cero.',
+            'numeroParticipantes.max' => 'El número de participantes no puede superar los 4294967295 asistentes.',
+            'estadoInicial.required' => 'Selecciona el estado inicial de la acción.',
+            'estadoInicial.enum' => 'El estado inicial debe ser Aprobada o Finalizada.',
             'evidencias.array' => 'Las evidencias deben enviarse como una lista de archivos.',
             'evidencias.*.required' => 'Selecciona un archivo de evidencia válido.',
             'evidencias.*.file' => 'Cada evidencia debe ser un archivo válido.',
             'evidencias.*.mimes' => 'Las evidencias solo pueden ser archivos PDF, JPG o PNG.',
             'evidencias.*.max' => 'Cada evidencia puede pesar como máximo 5 MB.',
+            'descripcionesEvidencias.array' => 'Las descripciones de evidencias deben enviarse como una lista.',
+            'descripcionesEvidencias.*.string' => 'La descripción de cada evidencia debe ser un texto.',
+            'descripcionesEvidencias.*.max' => 'La descripción de cada evidencia no puede superar los 1200 caracteres.',
         ];
     }
 }

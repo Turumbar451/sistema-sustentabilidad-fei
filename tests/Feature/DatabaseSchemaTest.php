@@ -86,6 +86,7 @@ it('respeta las columnas tipos longitudes y nulabilidad definidos en DI-02', fun
         'idEjeTrabajo' => ['int unsigned', false],
         'idUsuarioSolicitante' => ['int unsigned', false],
         'idEstadoAccion' => ['int unsigned', false],
+        'numeroParticipantes' => ['int unsigned', true],
     ]],
     'HistorialEstadoAccion' => ['HistorialEstadoAccion', [
         'idHistorial' => ['int unsigned', false],

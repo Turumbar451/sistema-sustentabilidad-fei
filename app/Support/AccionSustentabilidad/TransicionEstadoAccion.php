@@ -37,7 +37,8 @@ final class TransicionEstadoAccion
     {
         return match ($origen) {
             null => match ($destino) {
-                EstadoAccionEnum::Aprobada => [
+                EstadoAccionEnum::Aprobada,
+                EstadoAccionEnum::Finalizada => [
                     'roles' => [RolSistemaEnum::CoordinadoraSustentabilidad],
                     'requiereMotivo' => false,
                 ],
@@ -68,7 +69,13 @@ final class TransicionEstadoAccion
                 ],
                 default => null,
             },
-            EstadoAccionEnum::Aprobada,
+            EstadoAccionEnum::Aprobada => match ($destino) {
+                EstadoAccionEnum::Finalizada => [
+                    'roles' => [RolSistemaEnum::CoordinadoraSustentabilidad],
+                    'requiereMotivo' => false,
+                ],
+                default => null,
+            },
             EstadoAccionEnum::Rechazada,
             EstadoAccionEnum::Cancelada,
             EstadoAccionEnum::EnEjecucion,

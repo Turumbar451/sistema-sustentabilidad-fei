@@ -9,6 +9,7 @@ use App\Enums\RolSistemaEnum;
 use App\Models\AccionSustentabilidad;
 use App\Models\EstadoAccion;
 use App\Models\UsuarioInstitucional;
+use App\Support\AccionSustentabilidad\TransicionEstadoAccion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,9 +30,12 @@ class RegistrarPropuesta
      *     fechaInicio: string,
      *     fechaTermino: string,
      *     requerimientos?: ?string,
+     *     numeroParticipantes?: int|string|null,
+     *     estadoInicial?: string,
+     *     descripcionesEvidencias?: array<int, string|null>|null,
      *     idUsuarioSolicitante?: int
      * }  $datosValidados
-     * @param  list<UploadedFile>|null  $archivos
+     * @param  array<int, UploadedFile>|null  $archivos
      */
     public function ejecutar(
         array $datosValidados,
@@ -61,11 +65,15 @@ class RegistrarPropuesta
                     RolSistemaEnum::CoordinadoraSustentabilidad
                 );
 
-                $estadoInicial = EstadoAccion::asegurar(
-                    $esCoordinadora
-                        ? EstadoAccionEnum::Aprobada
-                        : EstadoAccionEnum::PendienteDeRevision,
-                );
+                $estadoRegistro = $esCoordinadora
+                    ? EstadoAccionEnum::from($datosValidados['estadoInicial'] ?? EstadoAccionEnum::Aprobada->value)
+                    : EstadoAccionEnum::PendienteDeRevision;
+
+                if ($esCoordinadora) {
+                    TransicionEstadoAccion::validar(null, $estadoRegistro, RolSistemaEnum::CoordinadoraSustentabilidad);
+                }
+
+                $estadoInicial = EstadoAccion::asegurar($estadoRegistro);
 
                 $accion = AccionSustentabilidad::query()->create([
                     // El folio es obligatorio y único antes de que la base asigne el ID.
@@ -78,6 +86,7 @@ class RegistrarPropuesta
                     'fechaInicio' => $datosValidados['fechaInicio'],
                     'fechaTermino' => $datosValidados['fechaTermino'],
                     'requerimientos' => $datosValidados['requerimientos'] ?? null,
+                    'numeroParticipantes' => $esCoordinadora ? ($datosValidados['numeroParticipantes'] ?? null) : null,
                     'fechaRegistro' => $fechaRegistro,
                     'idUsuarioSolicitante' => $idSolicitante,
                     'idEstadoAccion' => $estadoInicial->getKey(),
@@ -91,12 +100,14 @@ class RegistrarPropuesta
                     'idEstadoAccion' => $estadoInicial->getKey(),
                     'idUsuarioResponsable' => $idSolicitante,
                     'fechaCambio' => $fechaRegistro,
-                    'motivo' => $esCoordinadora
-                        ? 'Registro y aprobación directa de la Coordinadora de Sustentabilidad.'
-                        : 'Registro inicial de la propuesta.',
+                    'motivo' => match (true) {
+                        ! $esCoordinadora => 'Registro inicial de la propuesta.',
+                        $estadoRegistro === EstadoAccionEnum::Finalizada => 'Registro directo de acción finalizada por la Coordinadora de Sustentabilidad.',
+                        default => 'Registro y aprobación directa de la Coordinadora de Sustentabilidad.',
+                    },
                 ]);
 
-                foreach ($archivos ?? [] as $archivo) {
+                foreach ($archivos ?? [] as $indice => $archivo) {
                     $ruta = $archivo->store('evidencias/'.$accion->getKey(), 'public');
 
                     if ($ruta === false) {
@@ -109,6 +120,7 @@ class RegistrarPropuesta
                         'nombreArchivo' => mb_substr($archivo->getClientOriginalName(), 0, 255),
                         'ubicacionArchivo' => $ruta,
                         'tipoArchivo' => $archivo->getMimeType(),
+                        'descripcion' => $datosValidados['descripcionesEvidencias'][$indice] ?? null,
                         'fechaCarga' => $fechaRegistro,
                         'idUsuarioCarga' => $idSolicitante,
                     ]);

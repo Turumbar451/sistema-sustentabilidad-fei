@@ -188,6 +188,126 @@ it('aprueba directamente una acción de la Coordinadora con fechas pasadas y sin
     $this->get(route('acciones.consultar'))->assertOk()->assertSee($datos['nombre']);
 });
 
+it('registra acciones en el estado elegido con asistentes y descripciones vinculadas por archivo', function (EstadoAccionEnum $estado, string $motivo) {
+    Storage::fake('public');
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $eje = EjeTrabajo::factory()->create();
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), [
+        ...datosRegistroDeAccion($eje),
+        'estadoInicial' => $estado->value,
+        'numeroParticipantes' => '25',
+        'evidencias' => [
+            2 => UploadedFile::fake()->create('informe.pdf', 10, 'application/pdf'),
+            7 => UploadedFile::fake()->image('jornada.jpg'),
+        ],
+        'descripcionesEvidencias' => [2 => 'Informe de la jornada.', 7 => null],
+    ])->assertRedirect(route('acciones.consultar'))->assertSessionHasNoErrors();
+
+    $accion = AccionSustentabilidad::query()->with(['estadoAccion', 'evidencias'])->sole();
+    expect($accion->estadoAccion->nombre)->toBe($estado);
+    expect($accion->numeroParticipantes)->toBe(25);
+    $this->assertDatabaseHas('AccionSustentabilidad', [
+        'idAccion' => $accion->getKey(),
+        'numeroParticipantes' => 25,
+        'idUsuarioSolicitante' => $usuario->getKey(),
+    ]);
+    $this->assertDatabaseCount('Participacion', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 1);
+    $this->assertDatabaseHas('HistorialEstadoAccion', [
+        'idAccion' => $accion->getKey(),
+        'idEstadoAccion' => $accion->idEstadoAccion,
+        'idUsuarioResponsable' => $usuario->getKey(),
+        'motivo' => $motivo,
+    ]);
+    expect($accion->evidencias)->toHaveCount(2);
+    foreach ($accion->evidencias as $evidencia) {
+        expect($evidencia->descripcion)->toBe($evidencia->nombreArchivo === 'informe.pdf' ? 'Informe de la jornada.' : null);
+        expect($evidencia->idUsuarioCarga)->toBe($usuario->getKey());
+        expect($evidencia->fechaCarga->format('Y-m-d H:i:s'))->toBe('2026-11-18 10:00:00');
+        Storage::disk('public')->assertExists($evidencia->ubicacionArchivo);
+    }
+})->with([
+    'aprobada' => [EstadoAccionEnum::Aprobada, 'Registro y aprobación directa de la Coordinadora de Sustentabilidad.'],
+    'finalizada' => [EstadoAccionEnum::Finalizada, 'Registro directo de acción finalizada por la Coordinadora de Sustentabilidad.'],
+]);
+
+it('permite omitir el total de asistentes o registrar nulo cero y el límite de la columna', function (array $datos, ?int $esperado) {
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $eje = EjeTrabajo::factory()->create();
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), [
+        ...datosRegistroDeAccion($eje),
+        ...$datos,
+    ])->assertRedirect(route('acciones.consultar'))->assertSessionHasNoErrors();
+
+    expect(AccionSustentabilidad::query()->sole()->numeroParticipantes)->toBe($esperado);
+    $this->assertDatabaseHas('AccionSustentabilidad', ['numeroParticipantes' => $esperado]);
+    $this->assertDatabaseCount('Participacion', 0);
+})->with([
+    'omitido' => [[], null],
+    'nulo' => [['numeroParticipantes' => null], null],
+    'cero' => [['numeroParticipantes' => 0], 0],
+    'máximo entero sin signo' => [['numeroParticipantes' => 4294967295], 4294967295],
+]);
+
+it('rechaza estados iniciales asistentes y descripciones inválidos sin guardar el registro', function (string $campo, mixed $valor, string $mensaje) {
+    Storage::fake('public');
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $eje = EjeTrabajo::factory()->create();
+
+    $this->actingAs($usuario)->postJson(route('acciones.registrar'), [
+        ...datosRegistroDeAccion($eje),
+        $campo => $valor,
+    ])->assertUnprocessable()->assertJsonValidationErrors([$campo === 'descripcionesEvidencias' ? $campo.'.0' : $campo => $mensaje]);
+
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
+    $this->assertDatabaseCount('Evidencia', 0);
+    Storage::disk('public')->assertEmpty();
+})->with([
+    'asistentes negativos' => ['numeroParticipantes', -1, 'El número de participantes debe ser mayor o igual a cero.'],
+    'asistentes decimales' => ['numeroParticipantes', 1.5, 'El número de participantes debe ser un entero.'],
+    'asistentes fuera de rango' => ['numeroParticipantes', 4294967296, 'El número de participantes no puede superar los 4294967295 asistentes.'],
+    'estado pendiente' => ['estadoInicial', EstadoAccionEnum::PendienteDeRevision->value, 'El estado inicial debe ser Aprobada o Finalizada.'],
+    'estado desconocido' => ['estadoInicial', 'Realizada', 'El estado inicial debe ser Aprobada o Finalizada.'],
+    'estado vacío' => ['estadoInicial', null, 'Selecciona el estado inicial de la acción.'],
+    'descripción no textual' => ['descripcionesEvidencias', [['incorrecta']], 'La descripción de cada evidencia debe ser un texto.'],
+    'descripción extensa' => ['descripcionesEvidencias', [str_repeat('D', 1201)], 'La descripción de cada evidencia no puede superar los 1200 caracteres.'],
+]);
+
+it('impide que estudiantes o maestros usen el estado inicial y el total propios de CU06', function (RolSistemaEnum $rol) {
+    $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
+    $eje = EjeTrabajo::factory()->create();
+
+    $this->actingAs($usuario)->post(route('acciones.registrar'), [
+        ...datosRegistroDeAccion($eje),
+        'estadoInicial' => EstadoAccionEnum::Finalizada->value,
+        'numeroParticipantes' => 25,
+    ])->assertRedirect(route('acciones.mis-propuestas'))->assertSessionHasNoErrors();
+
+    $accion = AccionSustentabilidad::query()->with('estadoAccion')->sole();
+    expect($accion->estadoAccion->nombre)->toBe(EstadoAccionEnum::PendienteDeRevision);
+    expect($accion->numeroParticipantes)->toBeNull();
+    $this->assertDatabaseCount('Participacion', 0);
+})->with([RolSistemaEnum::Estudiante, RolSistemaEnum::Maestro]);
+
+it('valida la transición inicial también al invocar el registro directamente', function () {
+    Storage::fake('public');
+    $usuario = UsuarioInstitucional::factory()->coordinadora()->create();
+    $datos = [
+        ...datosRegistroDeAccion(EjeTrabajo::factory()->create()),
+        'estadoInicial' => EstadoAccionEnum::Rechazada->value,
+    ];
+
+    expect(fn () => (new RegistrarPropuesta)->ejecutar($datos, usuarioSolicitante: $usuario))
+        ->toThrow(DomainException::class, 'La transición de estado no está permitida.');
+
+    $this->assertDatabaseCount('AccionSustentabilidad', 0);
+    $this->assertDatabaseCount('HistorialEstadoAccion', 0);
+    Storage::disk('public')->assertEmpty();
+});
+
 it('bloquea fechas anteriores a hoy en los calendarios de estudiantes y maestros', function (RolSistemaEnum $rol) {
     $this->travelTo('2026-12-08 10:00:00');
     $usuario = UsuarioInstitucional::factory()->conRol($rol)->create();
